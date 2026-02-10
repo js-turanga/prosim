@@ -1,0 +1,296 @@
+# Treuhand-Unternehmen mit Person-zu-Person E-Mail Handovers
+# Alle Zeitwerte in SEKUNDEN
+
+name: "Treuhand - Email-Based Handover Flow"
+description: "Accounting firm with customer advisors and specialists, realistic email delays"
+version: "2.0"
+
+processes:
+  - id: "treuhand-flow"
+    name: "Customer Request Processing"
+    type: "service"
+    stages:
+      # INTAKE by Kundenberater
+      - id: "intake"
+        name: "Kundenberater - Aufnahme"
+        type: "INTAKE"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 1800, mode: 3600, max: 7200 }  # 0.5-1-2 Std
+        requiredResources:
+          - resourceType: "Kundenberater"
+            quantity: 1
+        capacity: 3
+        queueDiscipline: "PRIORITY"
+        valueAdded: true
+        
+      # EMAIL HANDOVER to Specialist (Delay!)
+      - id: "email-to-specialist"
+        name: "E-Mail an Spezialisten"
+        type: "TRANSPORT"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "UNIFORM"
+          parameters: { min: 7200, max: 28800 }  # 2-8 Stunden E-Mail Delay!
+        capacity: 999
+        queueDiscipline: "FIFO"
+        valueAdded: false  # Pure Overhead!
+        
+      # BUCHHALTUNG
+      - id: "buchhaltung"
+        name: "Buchhaltung"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 7200, mode: 14400, max: 21600 }  # 2-4-6 Std
+        requiredResources:
+          - resourceType: "BuchhaltungsExperte"
+            quantity: 1
+        capacity: 2
+        queueDiscipline: "PRIORITY"
+        reworkProbability: 0.1
+        valueAdded: true
+        
+      # RECHNUNGSWESEN
+      - id: "rechnungswesen"
+        name: "Rechnungswesen"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 14400, mode: 28800, max: 57600 }  # 4-8-16 Std
+        requiredResources:
+          - resourceType: "RechnungswesenSpezialist"
+            quantity: 1
+        capacity: 2
+        queueDiscipline: "PRIORITY"
+        reworkProbability: 0.15
+        valueAdded: true
+        
+      # STEUERN
+      - id: "steuern"
+        name: "Steuern"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 10800, mode: 21600, max: 43200 }  # 3-6-12 Std
+        requiredResources:
+          - resourceType: "SteuerSpezialist"
+            quantity: 1
+        capacity: 2
+        queueDiscipline: "PRIORITY"
+        reworkProbability: 0.2
+        valueAdded: true
+        
+      # PERSONAL
+      - id: "personal"
+        name: "Personaladministration"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 3600, mode: 7200, max: 14400 }  # 1-2-4 Std
+        requiredResources:
+          - resourceType: "PersonalAdministrator"
+            quantity: 1
+        capacity: 2
+        queueDiscipline: "PRIORITY"
+        reworkProbability: 0.05
+        valueAdded: true
+        
+      # EMAIL BACK to Kundenberater (Delay!)
+      - id: "email-to-berater"
+        name: "E-Mail zurück an Berater"
+        type: "TRANSPORT"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "UNIFORM"
+          parameters: { min: 3600, max: 14400 }  # 1-4 Stunden
+        capacity: 999
+        queueDiscipline: "FIFO"
+        valueAdded: false
+        
+      # QA & CUSTOMER RESPONSE
+      - id: "qa-response"
+        name: "QA & Kundenrückmeldung"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 1800, mode: 3600, max: 7200 }  # 0.5-1-2 Std
+        requiredResources:
+          - resourceType: "Kundenberater"
+            quantity: 1
+        capacity: 3
+        queueDiscipline: "FIFO"
+        failureRate: 0.1  # 10% Mängel → Rework
+        
+      # DONE
+      - id: "done"
+        name: "Erledigt"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "DETERMINISTIC"
+          parameters: { value: 60 }
+        capacity: 999
+        queueDiscipline: "FIFO"
+    
+    flows:
+      - id: "f1"
+        fromStage: "intake"
+        toStage: "email-to-specialist"
+      
+      # Route to specialists based on type
+      - id: "f2-buchhaltung"
+        fromStage: "email-to-specialist"
+        toStage: "buchhaltung"
+        condition:
+          expression: "entity.attributes.serviceType == Buchhaltung"
+      - id: "f2-rechnungswesen"
+        fromStage: "email-to-specialist"
+        toStage: "rechnungswesen"
+        condition:
+          expression: "entity.attributes.serviceType == Rechnungswesen"
+      - id: "f2-steuern"
+        fromStage: "email-to-specialist"
+        toStage: "steuern"
+        condition:
+          expression: "entity.attributes.serviceType == Steuern"
+      - id: "f2-personal"
+        fromStage: "email-to-specialist"
+        toStage: "personal"
+        condition:
+          expression: "entity.attributes.serviceType == Personal"
+      
+      # All specialists route back to email
+      - id: "f3-buchhaltung"
+        fromStage: "buchhaltung"
+        toStage: "email-to-berater"
+      - id: "f3-rechnungswesen"
+        fromStage: "rechnungswesen"
+        toStage: "email-to-berater"
+      - id: "f3-steuern"
+        fromStage: "steuern"
+        toStage: "email-to-berater"
+      - id: "f3-personal"
+        fromStage: "personal"
+        toStage: "email-to-berater"
+      
+      # QA
+      - id: "f4"
+        fromStage: "email-to-berater"
+        toStage: "qa-response"
+      
+      # Rework loop (back to specialist via email)
+      - id: "f5-rework"
+        fromStage: "qa-response"
+        toStage: "email-to-specialist"
+        condition:
+          expression: "entity.attributes.qaApproved == false"
+      
+      # Done
+      - id: "f5-done"
+        fromStage: "qa-response"
+        toStage: "done"
+        condition:
+          expression: "entity.attributes.qaApproved == true"
+
+resources:
+  - id: "berater-team"
+    type: "Kundenberater"
+    name: "Kundenberater"
+    capacity: 3
+    costPerTimeUnit: 40
+    
+  - id: "buchhaltung-team"
+    type: "BuchhaltungsExperte"
+    name: "Buchhaltungs-Experten"
+    capacity: 2
+    costPerTimeUnit: 45
+    
+  - id: "rw-team"
+    type: "RechnungswesenSpezialist"
+    name: "Rechnungswesen-Spezialisten"
+    capacity: 2
+    costPerTimeUnit: 50
+    
+  - id: "steuer-team"
+    type: "SteuerSpezialist"
+    name: "Steuer-Spezialisten"
+    capacity: 2
+    costPerTimeUnit: 55
+    
+  - id: "personal-team"
+    type: "PersonalAdministrator"
+    name: "Personal-Administratoren"
+    capacity: 2
+    costPerTimeUnit: 42
+
+arrivals:
+  # Buchhaltung (35%)
+  - flow: "treuhand-flow"
+    distributionType: "EXPONENTIAL"
+    parameters: { lambda: 0.0000248 }  # ~70 in 60 Tagen
+    entityConfig:
+      type: "ServiceRequest"
+      basePriority: 50
+      attributeDistributions:
+        serviceType: "Buchhaltung"
+        urgency:
+          distributionType: "UNIFORM"
+          parameters: { min: 1, max: 3 }
+        qaApproved: false
+  
+  # Rechnungswesen (25%)
+  - flow: "treuhand-flow"
+    distributionType: "EXPONENTIAL"
+    parameters: { lambda: 0.0000347 }  # ~50 in 60 Tagen
+    entityConfig:
+      type: "ServiceRequest"
+      basePriority: 50
+      attributeDistributions:
+        serviceType: "Rechnungswesen"
+        qaApproved: false
+  
+  # Steuern (25%)
+  - flow: "treuhand-flow"
+    distributionType: "EXPONENTIAL"
+    parameters: { lambda: 0.0000347 }  # ~50 in 60 Tagen
+    entityConfig:
+      type: "ServiceRequest"
+      basePriority: 60
+      attributeDistributions:
+        serviceType: "Steuern"
+        qaApproved: false
+  
+  # Personal (15%)
+  - flow: "treuhand-flow"
+    distributionType: "EXPONENTIAL"
+    parameters: { lambda: 0.0000579 }  # ~30 in 60 Tagen
+    entityConfig:
+      type: "ServiceRequest"
+      basePriority: 50
+      attributeDistributions:
+        serviceType: "Personal"
+        qaApproved: false
+
+simulation:
+  warmupPeriod: 604800
+  runDuration: 5184000  # 60 Tage
+  replications: 10
+  randomSeed: 456
+  metricsCollectionInterval: 3600
+  enableSourceTracking: true

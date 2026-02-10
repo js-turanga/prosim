@@ -1,0 +1,350 @@
+# Product Team Multi-Flow mit Rework
+# Alle Zeitwerte in SEKUNDEN (nicht Millisekunden!)
+
+name: "Product Team - Multi-Flow with Rework"
+description: "Software development team with Exploration, Development, Integration, and Operations flows including realistic rework loops"
+version: "2.0"
+
+# === PROCESSES (Flows) ===
+processes:
+  # EXPLORATION FLOW
+  - id: "exploration-flow"
+    name: "Feature Exploration"
+    type: "exploration"
+    stages:
+      - id: "backlog-exploration"
+        name: "Exploration Backlog"
+        type: "INTAKE"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "DETERMINISTIC"
+          parameters: { value: 60 }  # 1 Minute (instant)
+        capacity: 999
+        queueDiscipline: "PRIORITY"
+        wipLimit: 15
+        
+      - id: "spike"
+        name: "Spike/Research"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 172800, mode: 259200, max: 432000 }  # 2-3-5 Tage
+        requiredResources:
+          - resourceType: "ProductOwner"
+            quantity: 1
+        capacity: 2
+        queueDiscipline: "FIFO"
+        wipLimit: 4
+        
+      - id: "exploration-decision"
+        name: "Go/No-Go Decision"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "UNIFORM"
+          parameters: { min: 3600, max: 7200 }  # 1-2 Stunden
+        requiredResources:
+          - resourceType: "ProductOwner"
+            quantity: 1
+        capacity: 1
+        queueDiscipline: "FIFO"
+        failureRate: 0.4  # 40% No-Go
+    
+    flows:
+      - id: "exp-f1"
+        fromStage: "backlog-exploration"
+        toStage: "spike"
+      - id: "exp-f2"
+        fromStage: "spike"
+        toStage: "exploration-decision"
+      - id: "exp-f3"
+        fromStage: "exploration-decision"
+        toStage: "ready-dev"  # Go → Development Flow
+        condition:
+          expression: "entity.attributes.approved == true"
+  
+  # DEVELOPMENT FLOW
+  - id: "development-flow"
+    name: "Feature Development"
+    type: "development"
+    stages:
+      - id: "ready-dev"
+        name: "Ready for Development"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "DETERMINISTIC"
+          parameters: { value: 60 }  # 1 Minute
+        capacity: 999
+        queueDiscipline: "PRIORITY"
+        wipLimit: 8
+        
+      - id: "implementation"
+        name: "Implementation"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "NORMAL"
+          parameters: { mean: 345600, stddev: 86400 }  # 4 Tage ± 1 Tag
+        requiredResources:
+          - resourceType: "Developer"
+            quantity: 1
+        capacity: 6
+        queueDiscipline: "PRIORITY"
+        valueAdded: true
+        
+      - id: "code-review"
+        name: "Code Review"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "EXPONENTIAL"
+          parameters: { lambda: 0.00001157 }  # Mean: 86400s (1 Tag)
+        requiredResources:
+          - resourceType: "Developer"
+            quantity: 1
+        capacity: 3
+        queueDiscipline: "FIFO"
+        reworkProbability: 0.2  # 20% zurück zu Implementation
+        
+      - id: "integration-ready"
+        name: "Ready for Integration"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "DETERMINISTIC"
+          parameters: { value: 1800 }  # 30 Minuten (Build)
+        requiredResources:
+          - resourceType: "Developer"
+            quantity: 1
+        capacity: 4
+        queueDiscipline: "FIFO"
+        wipLimit: 4
+    
+    flows:
+      - id: "dev-f1"
+        fromStage: "ready-dev"
+        toStage: "implementation"
+      - id: "dev-f2"
+        fromStage: "implementation"
+        toStage: "code-review"
+      - id: "dev-f3-rework"
+        fromStage: "code-review"
+        toStage: "implementation"
+        condition:
+          expression: "entity.attributes.codeReviewPassed == false"
+      - id: "dev-f4"
+        fromStage: "code-review"
+        toStage: "integration-ready"
+        condition:
+          expression: "entity.attributes.codeReviewPassed == true"
+      - id: "dev-f5"
+        fromStage: "integration-ready"
+        toStage: "integration-testing"
+  
+  # INTEGRATION & TEST FLOW
+  - id: "integration-flow"
+    name: "Integration & Testing"
+    type: "testing"
+    stages:
+      - id: "integration-testing"
+        name: "Integration Testing"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 43200, mode: 86400, max: 172800 }  # 0.5-1-2 Tage
+        requiredResources:
+          - resourceType: "QAEngineer"
+            quantity: 1
+          - resourceType: "Developer"
+            quantity: 0.5  # Part-time für Bugfixes
+        capacity: 3
+        queueDiscipline: "PRIORITY"
+        failureRate: 0.3  # 30% Test Failures!
+        wipLimit: 4
+        
+      - id: "staging"
+        name: "Staging Environment"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "UNIFORM"
+          parameters: { min: 7200, max: 14400 }  # 2-4 Stunden
+        requiredResources:
+          - resourceType: "DevOpsEngineer"
+            quantity: 0.5
+        capacity: 5
+        queueDiscipline: "FIFO"
+    
+    flows:
+      - id: "int-f1-rework"
+        fromStage: "integration-testing"
+        toStage: "ready-dev"  # REWORK LOOP!
+        condition:
+          expression: "entity.attributes.integrationTestPassed == false"
+      - id: "int-f2"
+        fromStage: "integration-testing"
+        toStage: "staging"
+        condition:
+          expression: "entity.attributes.integrationTestPassed == true"
+      - id: "int-f3"
+        fromStage: "staging"
+        toStage: "production-deploy"
+  
+  # OPERATIONS FLOW
+  - id: "operations-flow"
+    name: "Production Operations"
+    type: "operations"
+    stages:
+      - id: "production-deploy"
+        name: "Production Deployment"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "NORMAL"
+          parameters: { mean: 3600, stddev: 900 }  # 1 Stunde ± 15 Min
+        requiredResources:
+          - resourceType: "DevOpsEngineer"
+            quantity: 1
+        capacity: 2
+        queueDiscipline: "PRIORITY"
+        failureRate: 0.05  # 5% Rollback
+        
+      - id: "monitoring"
+        name: "Production Monitoring"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "EXPONENTIAL"
+          parameters: { lambda: 0.0000116 }  # Mean: 86400s (1 Tag)
+        requiredResources:
+          - resourceType: "DevOpsEngineer"
+            quantity: 0.25
+        capacity: 10
+        queueDiscipline: "FIFO"
+        valueAdded: false
+    
+    flows:
+      - id: "ops-f1"
+        fromStage: "production-deploy"
+        toStage: "monitoring"
+      # Monitoring ist Exit-Stage (kein weiterer Flow)
+
+# === RESOURCES ===
+resources:
+  - id: "po-team"
+    type: "ProductOwner"
+    name: "Product Owners"
+    capacity: 2
+    skillSet: ["product", "strategy", "prioritization"]
+    costPerTimeUnit: 50  # CHF/Stunde
+    
+  - id: "dev-team"
+    type: "Developer"
+    name: "Development Team"
+    capacity: 6
+    skillSet: ["coding", "review", "testing", "integration"]
+    costPerTimeUnit: 45
+    
+  - id: "qa-team"
+    type: "QAEngineer"
+    name: "QA Engineers"
+    capacity: 2
+    skillSet: ["testing", "automation", "quality"]
+    costPerTimeUnit: 40
+    
+  - id: "devops-team"
+    type: "DevOpsEngineer"
+    name: "DevOps Team"
+    capacity: 2
+    skillSet: ["deployment", "infrastructure", "monitoring"]
+    costPerTimeUnit: 48
+
+# === ARRIVALS ===
+arrivals:
+  # Features (50%)
+  - flow: "exploration-flow"
+    distributionType: "EXPONENTIAL"
+    parameters: { lambda: 0.0000193 }  # ~45 in 90 Tagen (alle ~2 Tage)
+    entityConfig:
+      type: "Feature"
+      basePriority: 50
+      attributeDistributions:
+        complexity:
+          distributionType: "UNIFORM"
+          parameters: { min: 3, max: 8 }
+        businessValue:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 100, mode: 500, max: 1000 }
+        approved: false
+        codeReviewPassed: false
+        integrationTestPassed: false
+  
+  # Bugfixes (30%)
+  - flow: "development-flow"
+    distributionType: "EXPONENTIAL"
+    parameters: { lambda: 0.0000386 }  # ~30 in 90 Tagen
+    entityConfig:
+      type: "Bugfix"
+      basePriority: 90
+      attributeDistributions:
+        complexity:
+          distributionType: "UNIFORM"
+          parameters: { min: 1, max: 5 }
+        severity:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 1, mode: 2, max: 3 }
+        approved: true
+        codeReviewPassed: false
+        integrationTestPassed: false
+  
+  # Tech Debt (10%)
+  - flow: "development-flow"
+    distributionType: "EXPONENTIAL"
+    parameters: { lambda: 0.0001157 }  # ~8 in 90 Tagen
+    entityConfig:
+      type: "TechDebt"
+      basePriority: 30
+      attributeDistributions:
+        complexity:
+          distributionType: "UNIFORM"
+          parameters: { min: 2, max: 7 }
+        impact:
+          distributionType: "NORMAL"
+          parameters: { mean: 500, stddev: 200 }
+        approved: true
+        codeReviewPassed: false
+        integrationTestPassed: false
+
+# === SIMULATION CONFIG ===
+simulation:
+  warmupPeriod: 604800      # 7 Tage (1 Woche)
+  runDuration: 7776000      # 90 Tage (3 Monate)
+  replications: 10
+  randomSeed: 42
+  metricsCollectionInterval: 3600  # Jede Stunde
+  
+  # Source Tracking aktivieren
+  enableSourceTracking: true
+  
+  # Fair Scheduling aktivieren
+  fairScheduling:
+    enabled: true
+    agingEnabled: true
+    agingInterval: 43200     # Alle 12 Stunden
+    agingIncrement: 5
+    starvationThreshold: 259200  # 3 Tage
+    starvationBoost: 20

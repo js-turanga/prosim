@@ -1,0 +1,253 @@
+# KANBAN Board mit Complexity-Based Processing
+# Alle Zeitwerte in SEKUNDEN
+
+name: "KANBAN Board - Complexity-Aware Flow"
+description: "7-stage KANBAN with Small/Medium/Large/XL items and realistic WIP limits"
+version: "2.0"
+
+processes:
+  - id: "kanban-flow"
+    name: "Main KANBAN Flow"
+    type: "kanban"
+    stages:
+      # BACKLOG (Unlimited)
+      - id: "backlog"
+        name: "Backlog"
+        type: "INTAKE"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "DETERMINISTIC"
+          parameters: { value: 60 }
+        capacity: 999
+        queueDiscipline: "PRIORITY"
+        # Kein WIP Limit
+        
+      # DEFINE (WIP: 3)
+      - id: "define"
+        name: "Define Requirements"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 43200, mode: 86400, max: 172800 }  # 0.5-1-2 Tage
+        requiredResources:
+          - resourceType: "ProductOwner"
+            quantity: 1
+        capacity: 1
+        queueDiscipline: "FIFO"
+        wipLimit: 3
+        valueAdded: true
+        
+      # DESIGN (WIP: 4)
+      - id: "design"
+        name: "UI/UX Design"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "NORMAL"
+          parameters: { mean: 172800, stddev: 86400 }  # 2 Tage ± 1 Tag
+        requiredResources:
+          - resourceType: "Designer"
+            quantity: 1
+        capacity: 2
+        queueDiscipline: "FIFO"
+        wipLimit: 4
+        valueAdded: true
+        
+      # READY (WIP: 5)
+      - id: "ready"
+        name: "Ready for Development"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "DETERMINISTIC"
+          parameters: { value: 3600 }  # 1 Stunde (Handover)
+        capacity: 999
+        queueDiscipline: "FIFO"
+        wipLimit: 5
+        
+      # IMPLEMENT (WIP: 5) - Complexity-dependent!
+      - id: "implement"
+        name: "Implementation"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "NORMAL"
+          parameters: { mean: 345600, stddev: 172800 }  # 4 Tage ± 2 Tage (Base)
+        requiredResources:
+          - resourceType: "Developer"
+            quantity: 1
+        capacity: 5
+        queueDiscipline: "FIFO"
+        wipLimit: 5
+        valueAdded: true
+        
+      # REVIEW (WIP: 3)
+      - id: "review"
+        name: "Code Review & QA"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 43200, mode: 86400, max: 172800 }  # 0.5-1-2 Tage
+        requiredResources:
+          - resourceType: "SeniorDeveloper"
+            quantity: 1
+        capacity: 2
+        queueDiscipline: "FIFO"
+        wipLimit: 3
+        reworkProbability: 0.15  # 15% zurück zu Implement
+        
+      # DONE (Unlimited)
+      - id: "done"
+        name: "Done"
+        type: "ATOMIC"
+        isComposite: false
+        childStages: []
+        processingTime:
+          distributionType: "DETERMINISTIC"
+          parameters: { value: 60 }
+        capacity: 999
+        queueDiscipline: "FIFO"
+        valueAdded: false
+    
+    flows:
+      - id: "f1"
+        fromStage: "backlog"
+        toStage: "define"
+      - id: "f2"
+        fromStage: "define"
+        toStage: "design"
+      - id: "f3"
+        fromStage: "design"
+        toStage: "ready"
+      - id: "f4"
+        fromStage: "ready"
+        toStage: "implement"
+      - id: "f5-rework"
+        fromStage: "review"
+        toStage: "implement"
+        condition:
+          expression: "entity.attributes.reviewPassed == false"
+      - id: "f5"
+        fromStage: "implement"
+        toStage: "review"
+      - id: "f6"
+        fromStage: "review"
+        toStage: "done"
+        condition:
+          expression: "entity.attributes.reviewPassed == true"
+
+resources:
+  - id: "po"
+    type: "ProductOwner"
+    name: "Product Owner"
+    capacity: 1
+    costPerTimeUnit: 50
+    
+  - id: "designers"
+    type: "Designer"
+    name: "UX/UI Designers"
+    capacity: 2
+    costPerTimeUnit: 42
+    
+  - id: "developers"
+    type: "Developer"
+    name: "Developers"
+    capacity: 5
+    costPerTimeUnit: 45
+    
+  - id: "seniors"
+    type: "SeniorDeveloper"
+    name: "Senior Developers"
+    capacity: 2
+    costPerTimeUnit: 55
+
+arrivals:
+  # SMALL Items (30%)
+  - flow: "kanban-flow"
+    distributionType: "EXPONENTIAL"
+    parameters: { lambda: 0.0000579 }  # ~30 in 60 Tagen
+    entityConfig:
+      type: "UserStory"
+      basePriority: 50
+      attributeDistributions:
+        complexity:
+          distributionType: "UNIFORM"
+          parameters: { min: 1, max: 2 }
+        storyPoints:
+          distributionType: "UNIFORM"
+          parameters: { min: 1, max: 2 }
+        size: "SMALL"
+        reviewPassed: false
+  
+  # MEDIUM Items (50%)
+  - flow: "kanban-flow"
+    distributionType: "EXPONENTIAL"
+    parameters: { lambda: 0.0000347 }  # ~50 in 60 Tagen
+    entityConfig:
+      type: "UserStory"
+      basePriority: 50
+      attributeDistributions:
+        complexity:
+          distributionType: "UNIFORM"
+          parameters: { min: 3, max: 5 }
+        storyPoints:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 3, mode: 4, max: 5 }
+        size: "MEDIUM"
+        reviewPassed: false
+  
+  # LARGE Items (15%)
+  - flow: "kanban-flow"
+    distributionType: "EXPONENTIAL"
+    parameters: { lambda: 0.0001157 }  # ~15 in 60 Tagen
+    entityConfig:
+      type: "UserStory"
+      basePriority: 50
+      attributeDistributions:
+        complexity:
+          distributionType: "UNIFORM"
+          parameters: { min: 8, max: 13 }
+        storyPoints:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 8, mode: 10, max: 13 }
+        size: "LARGE"
+        reviewPassed: false
+  
+  # XL Items (5%)
+  - flow: "kanban-flow"
+    distributionType: "EXPONENTIAL"
+    parameters: { lambda: 0.0003472 }  # ~5 in 60 Tagen
+    entityConfig:
+      type: "UserStory"
+      basePriority: 40
+      attributeDistributions:
+        complexity:
+          distributionType: "UNIFORM"
+          parameters: { min: 13, max: 21 }
+        storyPoints:
+          distributionType: "TRIANGULAR"
+          parameters: { min: 13, mode: 17, max: 21 }
+        size: "XL"
+        reviewPassed: false
+
+simulation:
+  warmupPeriod: 604800       # 7 Tage
+  runDuration: 5184000       # 60 Tage
+  replications: 10
+  randomSeed: 123
+  metricsCollectionInterval: 3600
+  enableSourceTracking: true
+  fairScheduling:
+    enabled: true
+    agingEnabled: true
+    agingInterval: 86400     # Täglich
+    agingIncrement: 3
+    starvationThreshold: 432000  # 5 Tage
