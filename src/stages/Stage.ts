@@ -147,7 +147,9 @@ export abstract class Stage implements IStage {
    * Aktualisiert Metriken bei Zustandsänderung
    */
   protected updateStateChange(timestamp: number): void {
-    if (this.lastStateChangeTime > 0) {
+    // Track busy time für die Periode seit letzter State change
+    // Wichtig: >= 0 damit wir auch von t=0 tracken können
+    if (timestamp > this.lastStateChangeTime) {
       const duration = timestamp - this.lastStateChangeTime;
       
       if (this.processingEntities.length > 0) {
@@ -160,14 +162,15 @@ export abstract class Stage implements IStage {
   
   /**
    * Berechnet Auslastung
+   * Utilization = busyTime / totalElapsedTime
+   * Assumes simulation starts at t=0
    */
   calculateUtilization(currentTime: number): number {
-    const totalTime = currentTime - this.lastStateChangeTime;
-    if (totalTime === 0) {
+    if (currentTime === 0) {
       return 0;
     }
     
-    return this.busyTime / totalTime;
+    return this.busyTime / currentTime;
   }
   
   /**
@@ -215,6 +218,9 @@ export abstract class Stage implements IStage {
    * Finalisiert Metriken am Ende der Simulation
    */
   finalizeMetrics(currentTime: number, simulationDuration: number): void {
+    // Update state change um letzte Periode zu erfassen
+    this.updateStateChange(currentTime);
+    
     // Utilization
     this.metrics.utilization = this.calculateUtilization(currentTime);
     

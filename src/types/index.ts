@@ -14,17 +14,28 @@ export * from './flow.types';
 // Preemption Types
 export * from './preemption.types';
 
-// Reprioritization Types
-export * from './reprioritization.types';
+// Reprioritization Types - Avoid duplicate PriorityChangeReason export
+export { 
+  ReprioritizationPolicy,
+  ReprioritizationAlgorithm,
+  ReprioritizationTrigger,
+  ReprioritizationTriggerType,
+  ThrottlingPolicy,
+  PriorityFunction
+} from './reprioritization.types';
+
+// Simulation Controller Types
+export * from './simulation-controller.types';
 
 // Simulation Types
 export * from './simulation.types';
 
-// Metrics Types
-export * from './metrics.types';
+// Model Types
+export * from './model.types';
 
 // TOC Types
 export * from './toc.types';
 
-// Model Types
-export * from './model.types';
+// Metrics Types - Re-export only SystemMetrics, FlowMetrics, BasicMetricsSample
+// (MetricsSample from simulation.types, StageMetrics, QueueMetrics, ResourceMetrics from respective files)
+export { SystemMetrics, FlowMetrics, BasicMetricsSample } from './metrics.types';

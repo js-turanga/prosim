@@ -19,7 +19,8 @@ export class ParallelReplicationManager {
   
   constructor(config: ParallelReplicationConfig = {}) {
     this.maxWorkers = config.maxWorkers || this.getOptimalWorkerCount();
-    this.useWorkers = config.useWorkers !== false && typeof Worker !== 'undefined';
+    // Check for Worker in globalThis (works in both Node and Browser)
+    this.useWorkers = config.useWorkers !== false && typeof (globalThis as any).Worker !== 'undefined';
   }
   
   /**
@@ -30,7 +31,7 @@ export class ParallelReplicationManager {
     baseConfig: SimulationConfig,
     replications: number,
     options: ReplicationOptions = {}
-  ): Promise<ReplicationResults> {
+  ): Promise<MultiReplicationResults> {
     if (replications < 1) {
       throw new Error('Number of replications must be at least 1');
     }
@@ -124,7 +125,8 @@ export class ParallelReplicationManager {
     replicationNumber: number,
     options: ReplicationOptions
   ): Promise<SimulationResults> {
-    console.log(`Starting replication ${replicationNumber} with seed ${config.seed}...`);
+    const seed = config.seed || config.randomSeed || 42;
+    console.log(`Starting replication ${replicationNumber} with seed ${seed}...`);
     
     // In echter Implementation würde hier die Simulation ausgeführt
     // Für jetzt: Simuliere Delay
@@ -133,16 +135,24 @@ export class ParallelReplicationManager {
     // Mock Result (würde durch echte Simulation ersetzt)
     const mockResult: SimulationResults = {
       systemMetrics: {
+        // Required properties
         throughput: 10 + Math.random() * 2,
+        totalEntitiesCompleted: Math.floor(50 + Math.random() * 20),
         averageLeadTime: 300 + Math.random() * 60,
         averageCycleTime: 250 + Math.random() * 50,
+        averageWaitTime: 50 + Math.random() * 20,
         totalWIP: 15 + Math.random() * 5,
+        averageWIP: 15 + Math.random() * 5,
+        maxWIP: Math.floor(20 + Math.random() * 10),
+        systemUtilization: 0.85 + Math.random() * 0.1,
+        simulationDuration: config.runDuration,
+        // Optional properties
         constraintUtilization: 0.85 + Math.random() * 0.1,
-        resourceUtilization: 0.8 + Math.random() * 0.1,
+        resourceUtilization: new Map(),
         totalCost: 1000 + Math.random() * 200,
         totalInterrupts: Math.floor(Math.random() * 10),
         totalReprioritizations: Math.floor(Math.random() * 20),
-        contextSwitchTime: Math.random() * 30,
+        totalContextSwitchTime: Math.random() * 30,
         contextSwitchOverhead: Math.random() * 0.05,
         reprioritizationOverhead: Math.random() * 0.03,
         preemptionRate: Math.random() * 0.1,
@@ -151,13 +161,14 @@ export class ParallelReplicationManager {
       stageMetrics: new Map(),
       queueMetrics: new Map(),
       resourceMetrics: new Map(),
+      entities: [],  // Required property
       completedEntities: [],
       samples: [],
       simulationDuration: config.runDuration,
       warmupDuration: config.warmupPeriod || 0,
       totalEvents: 1000 + Math.floor(Math.random() * 500),
-      seed: config.seed
-    } as SimulationResults;
+      seed
+    };
     
     console.log(`Completed replication ${replicationNumber}`);
     
@@ -255,9 +266,9 @@ export class ParallelReplicationManager {
    * Bestimmt optimale Anzahl Workers
    */
   private getOptimalWorkerCount(): number {
-    if (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) {
+    if (typeof (globalThis as any).navigator !== 'undefined' && (globalThis as any).navigator.hardwareConcurrency) {
       // Verwende 75% der verfügbaren Cores
-      return Math.max(1, Math.floor(navigator.hardwareConcurrency * 0.75));
+      return Math.max(1, Math.floor((globalThis as any).navigator.hardwareConcurrency * 0.75));
     }
     
     // Fallback
@@ -281,7 +292,7 @@ export class ParallelReplicationManager {
     // Gleiche Seeds für alle Szenarien
     const seeds = this.generateSeeds(replications, baseConfig.seed);
     
-    const scenarioResults: ReplicationResults[] = [];
+    const scenarioResults: MultiReplicationResults[] = [];
     
     for (let i = 0; i < models.length; i++) {
       const model = models[i]!;
@@ -306,7 +317,7 @@ export class ParallelReplicationManager {
   /**
    * Vergleicht Szenarien paarweise
    */
-  private compareScenarios(scenarios: ReplicationResults[]): ScenarioComparison[] {
+  private compareScenarios(scenarios: MultiReplicationResults[]): ScenarioComparison[] {
     const comparisons: ScenarioComparison[] = [];
     
     for (let i = 0; i < scenarios.length; i++) {
@@ -362,7 +373,7 @@ export interface ReplicationOptions {
 /**
  * Replication Results
  */
-export interface ReplicationResults {
+export interface MultiReplicationResults {
   replications: SimulationResults[];
   aggregated: AggregatedResults;
   varianceAnalysis: VarianceAnalysis;
@@ -405,7 +416,7 @@ export interface AggregatedMetric {
  * CRN Results
  */
 export interface CRNResults {
-  scenarios: ReplicationResults[];
+  scenarios: MultiReplicationResults[];
   comparisons: ScenarioComparison[];
 }
 

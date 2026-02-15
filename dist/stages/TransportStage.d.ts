@@ -15,7 +15,7 @@ export declare class TransportStage extends Stage {
     private distance;
     private speed;
     private transportMode;
-    constructor(config: TransportStageConfig, transportTimeDistribution: DistributionSampler, loadingTimeDistribution?: DistributionSampler | undefined, unloadingTimeDistribution?: DistributionSampler | undefined);
+    constructor(config: TransportStageConfig, transportTimeDistribution: DistributionSampler, loadingTimeDistribution?: DistributionSampler, unloadingTimeDistribution?: DistributionSampler);
     canStartProcessing(): boolean;
     startProcessing(entity: Entity, timestamp: number, allocatedResources: string[]): ProcessingEntity;
     completeProcessing(processingEntity: ProcessingEntity, timestamp: number): void;

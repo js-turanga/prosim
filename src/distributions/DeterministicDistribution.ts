@@ -9,8 +9,10 @@ import { DistributionSampler } from './DistributionSampler';
 import { RandomNumberGenerator } from '../utils/RandomNumberGenerator';
 
 export class DeterministicDistribution extends DistributionSampler {
-
-  constructor(rng: RandomNumberGenerator, private readonly value: number) {
+  constructor(
+    rng: RandomNumberGenerator,
+    private readonly value: number
+  ) {
     super(rng);
     
     if (value < 0) {

@@ -12,6 +12,8 @@ export class ResultsExporter {
    * Exportiert Ergebnisse als JSON
    */
   toJSON(results: SimulationResults, pretty: boolean = true): string {
+    const resultsAny = results as any;
+    
     const exportData = {
       summary: {
         throughput: results.systemMetrics.throughput,
@@ -20,10 +22,10 @@ export class ResultsExporter {
         totalWIP: results.systemMetrics.totalWIP,
         constraintUtilization: results.systemMetrics.constraintUtilization,
         totalCost: results.systemMetrics.totalCost,
-        simulationDuration: results.simulationDuration,
-        warmupDuration: results.warmupDuration,
-        totalEvents: results.totalEvents,
-        completedEntities: results.completedEntities.length
+        simulationDuration: resultsAny.simulationDuration,
+        warmupDuration: resultsAny.warmupDuration,
+        totalEvents: resultsAny.totalEvents,
+        completedEntities: resultsAny.completedEntities?.length || (results.entities && results.entities.length) || 0
       },
       
       systemMetrics: results.systemMetrics,
@@ -43,7 +45,7 @@ export class ResultsExporter {
         ...metrics
       })),
       
-      entities: results.completedEntities.map(e => this.entityToJSON(e))
+      entities: (resultsAny.completedEntities || results.entities || []).map((e: any) => this.entityToJSON(e))
     };
     
     return pretty 
@@ -62,14 +64,17 @@ export class ResultsExporter {
     
     // System Metrics
     lines.push(`Throughput,${results.systemMetrics.throughput.toFixed(2)},entities/hour`);
-    lines.push(`Average Lead Time,${(results.systemMetrics.averageLeadTime / 60000).toFixed(2)},minutes`);
-    lines.push(`Average Cycle Time,${(results.systemMetrics.averageCycleTime / 60000).toFixed(2)},minutes`);
+    lines.push(`Average Lead Time,${(results.systemMetrics.averageLeadTime / 60).toFixed(2)},minutes`);
+    lines.push(`Average Cycle Time,${(results.systemMetrics.averageCycleTime / 60).toFixed(2)},minutes`);
     lines.push(`Total WIP,${results.systemMetrics.totalWIP.toFixed(2)},entities`);
     lines.push(`Constraint Utilization,${(results.systemMetrics.constraintUtilization * 100).toFixed(1)},percent`);
     lines.push(`Total Cost,${results.systemMetrics.totalCost.toFixed(2)},currency`);
-    lines.push(`Completed Entities,${results.completedEntities.length},count`);
-    lines.push(`Total Events,${results.totalEvents},count`);
-    lines.push(`Simulation Duration,${(results.simulationDuration / 60000).toFixed(2)},minutes`);
+    
+    const resultsAny = results as any;
+    const entityCount = resultsAny.completedEntities?.length || (results.entities && results.entities.length) || 0;
+    lines.push(`Completed Entities,${entityCount},count`);
+    lines.push(`Total Events,${resultsAny.totalEvents || 0},count`);
+    lines.push(`Simulation Duration,${((resultsAny.simulationDuration || 0) / 60).toFixed(2)},minutes`);
     
     // Preemption Stats
     if (results.systemMetrics.totalInterrupts > 0) {
@@ -97,9 +102,11 @@ export class ResultsExporter {
     lines.push('EntityID,Type,Priority,ArrivalTime,CompletionTime,LeadTime,CycleTime,QueueTime,ProcessingTime,FlowEfficiency,Interrupts,Rework');
     
     // Data
-    for (const entity of results.completedEntities) {
-      const stats = entity.calculateStatistics();
-      const completionTime = entity.history.find(e => e.eventType === 'COMPLETED')?.timestamp || 0;
+    const resultsAny = results as any;
+    const entities = resultsAny.completedEntities || results.entities;
+    for (const entity of entities) {
+      const stats = entity.getStatistics(0);
+      const completionTime = entity.history.find((e: any) => e.eventType === 'COMPLETED')?.timestamp || 0;
       
       lines.push([
         entity.id,
@@ -134,8 +141,8 @@ export class ResultsExporter {
       lines.push([
         stageId,
         metrics.throughput.toFixed(2),
-        (metrics.averageQueueTime / 60000).toFixed(2),
-        (metrics.averageProcessingTime / 60000).toFixed(2),
+        (metrics.averageQueueTime / 60).toFixed(2),
+        (metrics.averageProcessingTime / 60).toFixed(2),
         (metrics.utilization * 100).toFixed(1),
         metrics.wipLevel.toFixed(2),
         metrics.entitiesProcessed,
@@ -162,8 +169,8 @@ export class ResultsExporter {
         resourceId,
         (metrics.utilization * 100).toFixed(1),
         metrics.totalAllocations,
-        (metrics.averageAllocationTime / 60000).toFixed(2),
-        (metrics.idleTime / 60000).toFixed(2),
+        (metrics.averageAllocationTime / 60).toFixed(2),
+        (metrics.idleTime / 60).toFixed(2),
         metrics.totalCost.toFixed(2)
       ].join(','));
     }
@@ -181,8 +188,9 @@ export class ResultsExporter {
     lines.push('Timestamp,TotalWIP');
     
     // Data
-    for (const sample of results.samples) {
-      lines.push(`${sample.timestamp},${sample.totalWIP}`);
+    const resultsAny = results as any;
+    for (const sample of resultsAny.samples || []) {
+      lines.push(`${sample.timestamp},${sample.systemMetrics.totalWIP}`);
     }
     
     return lines.join('\n');
@@ -192,6 +200,7 @@ export class ResultsExporter {
    * Exportiert als HTML-Report
    */
   toHTML(results: SimulationResults): string {
+    const resultsAny = results as any;
     const html = `
 <!DOCTYPE html>
 <html lang="en">
@@ -297,7 +306,7 @@ export class ResultsExporter {
         </div>
         <div class="metric-card">
             <h3>Avg Lead Time</h3>
-            <div class="value">${(results.systemMetrics.averageLeadTime / 60000).toFixed(2)}<span class="unit">min</span></div>
+            <div class="value">${(results.systemMetrics.averageLeadTime / 60).toFixed(2)}<span class="unit">min</span></div>
         </div>
         <div class="metric-card">
             <h3>Total WIP</h3>
@@ -309,7 +318,7 @@ export class ResultsExporter {
         </div>
         <div class="metric-card">
             <h3>Completed Entities</h3>
-            <div class="value">${results.completedEntities.length}<span class="unit">total</span></div>
+            <div class="value">${resultsAny.completedEntities?.length || results.entities.length}<span class="unit">total</span></div>
         </div>
         <div class="metric-card">
             <h3>Total Cost</h3>
@@ -335,7 +344,7 @@ export class ResultsExporter {
                     <td>${id}</td>
                     <td>${m.throughput.toFixed(2)} / hour</td>
                     <td>${(m.utilization * 100).toFixed(1)}%</td>
-                    <td>${(m.averageQueueTime / 60000).toFixed(2)} min</td>
+                    <td>${(m.averageQueueTime / 60).toFixed(2)} min</td>
                     <td>${m.entitiesProcessed}</td>
                 </tr>
                 `).join('')}
@@ -361,7 +370,7 @@ export class ResultsExporter {
                     <td>${id}</td>
                     <td>${(m.utilization * 100).toFixed(1)}%</td>
                     <td>${m.totalAllocations}</td>
-                    <td>${(m.idleTime / 60000).toFixed(2)} min</td>
+                    <td>${(m.idleTime / 60).toFixed(2)} min</td>
                     <td>$${m.totalCost.toFixed(2)}</td>
                 </tr>
                 `).join('')}
@@ -379,7 +388,7 @@ export class ResultsExporter {
    * Konvertiert Entity zu JSON
    */
   private entityToJSON(entity: Entity): any {
-    const stats = entity.calculateStatistics();
+    const stats = entity.getStatistics(0);
     
     return {
       id: entity.id,

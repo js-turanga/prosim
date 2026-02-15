@@ -139,6 +139,8 @@ class ReprioritizationManager {
         if (!this.isEnabled() || !this.policy) {
             return 0;
         }
+        // WICHTIG: Setze lastReprioritizationTime IMMER für Throttling (auch bei leerer Queue!)
+        this.lastReprioritizationTime.set(queue.id, currentTime);
         const entities = queue.getEntities();
         if (entities.length === 0) {
             return 0;
@@ -163,8 +165,6 @@ class ReprioritizationManager {
             this.totalReprioritizations++;
             this.entitiesAffected += changedCount;
         }
-        // WICHTIG: Setze lastReprioritizationTime IMMER für Throttling
-        this.lastReprioritizationTime.set(queue.id, currentTime);
         return changedCount;
     }
     /**

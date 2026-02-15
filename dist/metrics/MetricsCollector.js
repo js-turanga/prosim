@@ -67,6 +67,26 @@ class MetricsCollector {
         return totalWIP;
     }
     /**
+     * Berechnet System-Auslastung
+     * Verwendet Resource-Auslastung wenn vorhanden, sonst Stage-Auslastung
+     */
+    calculateSystemUtilization(stages, resourceManager) {
+        const resourceUtilization = resourceManager.getOverallUtilization();
+        // Wenn Resources existieren, verwende deren Auslastung
+        if (resourceUtilization > 0) {
+            return resourceUtilization;
+        }
+        // Sonst: Durchschnittliche Stage-Auslastung
+        if (stages.size === 0) {
+            return 0;
+        }
+        let totalUtilization = 0;
+        for (const stage of stages.values()) {
+            totalUtilization += stage.metrics.utilization;
+        }
+        return totalUtilization / stages.size;
+    }
+    /**
      * Sammelt Stage-Auslastungen
      */
     collectStageUtilizations(stages) {
@@ -106,19 +126,27 @@ class MetricsCollector {
         const throughput = simulationDuration > 0
             ? (totalEntitiesCompleted / simulationDuration) * 3600000 // Entities/Stunde
             : 0;
-        // Lead Time & Cycle Time
+        // Lead Time & Cycle Time & Wait Time
         let totalLeadTime = 0;
         let totalCycleTime = 0;
+        let totalWaitTime = 0;
         for (const entity of this.entities) {
-            const stats = entity.calculateStatistics();
-            totalLeadTime += stats.leadTime;
-            totalCycleTime += stats.cycleTime;
+            const stats = entity.getStatistics(simulationDuration);
+            // Lead Time = Total time in system
+            totalLeadTime += stats.totalTime;
+            // Cycle Time = Processing time + Transport time
+            totalCycleTime += stats.processingTime + stats.transportTime;
+            // Wait Time = Time in queues
+            totalWaitTime += stats.waitTime;
         }
         const averageLeadTime = totalEntitiesCompleted > 0
             ? totalLeadTime / totalEntitiesCompleted
             : 0;
         const averageCycleTime = totalEntitiesCompleted > 0
             ? totalCycleTime / totalEntitiesCompleted
+            : 0;
+        const averageWaitTime = totalEntitiesCompleted > 0
+            ? totalWaitTime / totalEntitiesCompleted
             : 0;
         // WIP (Time-Weighted Average)
         let totalWIPSum = 0;
@@ -177,26 +205,43 @@ class MetricsCollector {
         const resumptionDelayAverage = totalInterrupts > 0
             ? totalContextSwitchTime / totalInterrupts
             : 0;
-        return {
+        const metrics = {
+            // Throughput
             throughput,
+            totalEntitiesCompleted,
+            // Time Metrics
             averageLeadTime,
             averageCycleTime,
+            averageWaitTime,
+            // WIP
             totalWIP,
+            averageWIP: totalWIP, // Same as totalWIP (time-weighted average)
+            maxWIP: this.samples.length > 0 ? Math.max(...this.samples.map(s => s.totalWIP)) : 0,
+            // Utilization
+            systemUtilization: this.calculateSystemUtilization(stages, resourceManager),
             resourceUtilization,
             constraintUtilization,
+            // Cost
             totalCost,
+            // Reprioritization
             totalReprioritizations,
             totalReprioritizationTime,
             reprioritizationOverhead,
             reprioritizationCost: 0, // TODO: Implementieren
+            // Preemption/Interrupts
             totalInterrupts,
             totalContextSwitches,
             totalContextSwitchTime,
             contextSwitchOverhead,
             averageInterruptsPerEntity,
             preemptionRate,
-            resumptionDelayAverage
+            resumptionDelayAverage,
+            averageResumptionDelay: resumptionDelayAverage,
+            // Duration
+            simulationDuration,
+            warmupDuration: 0 // TODO: Pass warmup duration from caller
         };
+        return metrics;
     }
     /**
      * Gibt alle Samples zurück

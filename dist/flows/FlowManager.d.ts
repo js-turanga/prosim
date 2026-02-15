@@ -57,13 +57,17 @@ export declare class FlowManager {
      */
     static validateFlow(flow: Flow, stages: Map<string, Stage>): boolean;
     /**
-     * Validiert einen Flow aus Stages
-     */
-    validateFlowPath(stages: string[]): boolean;
-    /**
      * Findet Zyklen im Flow-Graph
      */
     findCycles(): string[][];
+    /**
+     * Prüft ob Zyklen existieren (boolean)
+     */
+    detectCycles(): boolean;
+    /**
+     * Validiert ob ein Flow-Pfad existiert
+     */
+    validateFlowPath(stagePath: string[]): boolean;
     /**
      * Gibt alle Flows zurück
      */
@@ -88,10 +92,6 @@ export declare class FlowManager {
      * Leert alle Flows
      */
     clear(): void;
-    /**
-     * Transformiert Flows
-     */
-    private flowMap;
 }
 /**
  * Flow-Statistiken
@@ -102,5 +102,6 @@ export interface FlowStatistics {
     unconditionalFlows: number;
     cycles: number;
     stagesWithFlows: number;
+    uniqueStages: number;
 }
 //# sourceMappingURL=FlowManager.d.ts.map

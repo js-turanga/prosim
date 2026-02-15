@@ -322,6 +322,25 @@ export interface QueueMetrics {
  * Intake Stage spezifische Konfiguration
  */
 export interface IntakeStageConfig {
+  // Base Stage properties
+  id: string;
+  name: string;
+  inputQueue?: Queue;
+  outputQueue?: Queue;
+  requiredResources?: ResourceRequirement[];
+  capacity?: number;
+  queueDiscipline?: QueueDiscipline;
+  interruptTriggers?: import('./preemption.types').InterruptTrigger[];
+  reprioritizationTriggers?: ReprioritizationTrigger[];
+  parentStage?: string;
+  suspendedQueue?: Queue;
+  wipLimit?: number;
+  batchSize?: number;
+  preemptionPolicy?: import('./preemption.types').PreemptionPolicy;
+  reprioritizationPolicy?: import('./reprioritization.types').ReprioritizationPolicy;
+  description?: string;
+  
+  // Intake-specific properties
   /** Triage-Zeit (= Processing-Zeit) */
   triageTime: TimeDistribution;
   
@@ -334,6 +353,9 @@ export interface IntakeStageConfig {
   /** Routing-Regeln */
   routingRules: RoutingRule[];
   
+  /** Triage-Regeln (alias für backwards compatibility) */
+  triageRules?: CategorizationRule[];
+  
   /** Output-Queues pro Kategorie */
   outputQueues?: Map<string, Queue>;
 }
@@ -342,14 +364,38 @@ export interface IntakeStageConfig {
  * Kategorisierungs-Regel
  */
 export interface CategorizationRule {
+  /** Rule ID */
+  id?: string;
+  
   /** Bedingung (Expression) */
   condition?: string;
   
   /** Ist Else-Bedingung */
   isElse?: boolean;
   
+  /** Exclusive rule (only one can match) */
+  exclusive?: boolean;
+  
   /** Ziel-Kategorie */
   category: string;
+  
+  /** Classification (alias for category) */
+  classification?: string;
+  
+  /** Priority for this category */
+  priority?: number;
+  
+  /** Additional attributes to set */
+  attributes?: Map<string, any>;
+  
+  /** SLA time for this category */
+  slaTime?: number;
+  
+  /** Estimated processing time */
+  estimatedProcessingTime?: number;
+  
+  /** Route to specific stage */
+  routeTo?: string;
 }
 
 /**

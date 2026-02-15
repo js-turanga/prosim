@@ -12,7 +12,7 @@ export declare class AtomicStage extends Stage {
     private processingTimeDistribution;
     private setupTimeDistribution?;
     constructor(config: any, // Stage configuration
-    processingTimeDistribution: DistributionSampler, setupTimeDistribution?: DistributionSampler | undefined);
+    processingTimeDistribution: DistributionSampler, setupTimeDistribution?: DistributionSampler);
     canStartProcessing(): boolean;
     startProcessing(entity: Entity, timestamp: number, allocatedResources: string[]): ProcessingEntity;
     completeProcessing(processingEntity: ProcessingEntity, timestamp: number): void;

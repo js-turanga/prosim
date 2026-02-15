@@ -132,7 +132,9 @@ class Stage {
      * Aktualisiert Metriken bei Zustandsänderung
      */
     updateStateChange(timestamp) {
-        if (this.lastStateChangeTime > 0) {
+        // Track busy time für die Periode seit letzter State change
+        // Wichtig: >= 0 damit wir auch von t=0 tracken können
+        if (timestamp > this.lastStateChangeTime) {
             const duration = timestamp - this.lastStateChangeTime;
             if (this.processingEntities.length > 0) {
                 this.busyTime += duration;
@@ -142,13 +144,14 @@ class Stage {
     }
     /**
      * Berechnet Auslastung
+     * Utilization = busyTime / totalElapsedTime
+     * Assumes simulation starts at t=0
      */
     calculateUtilization(currentTime) {
-        const totalTime = currentTime - this.lastStateChangeTime;
-        if (totalTime === 0) {
+        if (currentTime === 0) {
             return 0;
         }
-        return this.busyTime / totalTime;
+        return this.busyTime / currentTime;
     }
     /**
      * Aktualisiert Metriken nach Verarbeitung
@@ -191,6 +194,8 @@ class Stage {
      * Finalisiert Metriken am Ende der Simulation
      */
     finalizeMetrics(currentTime, simulationDuration) {
+        // Update state change um letzte Periode zu erfassen
+        this.updateStateChange(currentTime);
         // Utilization
         this.metrics.utilization = this.calculateUtilization(currentTime);
         // Throughput (Entities pro Stunde)

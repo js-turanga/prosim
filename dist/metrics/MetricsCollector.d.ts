@@ -3,7 +3,7 @@
  *
  * Sammelt und aggregiert Metriken während der Simulation.
  */
-import { SystemMetrics } from '../types/all-types';
+import { SystemMetrics, BasicMetricsSample } from '../types/all-types';
 import { Stage } from '../stages/Stage';
 import { ResourceManager } from '../resources/ResourceManager';
 import { Entity } from '../entities/Entity';
@@ -33,6 +33,11 @@ export declare class MetricsCollector {
      */
     private calculateTotalWIP;
     /**
+     * Berechnet System-Auslastung
+     * Verwendet Resource-Auslastung wenn vorhanden, sonst Stage-Auslastung
+     */
+    private calculateSystemUtilization;
+    /**
      * Sammelt Stage-Auslastungen
      */
     private collectStageUtilizations;
@@ -51,7 +56,7 @@ export declare class MetricsCollector {
     /**
      * Gibt alle Samples zurück
      */
-    getSamples(): MetricsSample[];
+    getSamples(): BasicMetricsSample[];
     /**
      * Gibt alle abgeschlossenen Entities zurück
      */
@@ -73,15 +78,4 @@ export declare class MetricsCollector {
      */
     reset(): void;
 }
-/**
- * Metriken-Sample
- */
-interface MetricsSample {
-    timestamp: number;
-    totalWIP: number;
-    stageUtilizations: Map<string, number>;
-    resourceUtilizations: Map<string, number>;
-    queueLengths: Map<string, number>;
-}
-export {};
 //# sourceMappingURL=MetricsCollector.d.ts.map

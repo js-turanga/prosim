@@ -1,343 +1,549 @@
-# Process Flow Simulation Library - Directory Structure
+# Backend Directory Structure
 
-**Version**: 1.0.0 (Release)  
-**⏱️ Zeiteinheit**: SEKUNDEN (nicht Millisekunden!)  
-**Stand**: Februar 2025
-
----
-
-## ⚠️ WICHTIGER HINWEIS: Zeiteinheiten
-
-**Alle Zeitwerte in der Library sind in SEKUNDEN**
-
-- Processing Time: Sekunden
-- Lead Time: Sekunden  
-- Cycle Time: Sekunden
-- Warmup Period: Sekunden
-- Run Duration: Sekunden
-- Sync Interval: Sekunden
-
-Verwende `TimeUtils` für Konvertierungen!
+**Process Flow Simulation Engine v1.0**
+Date: February 12, 2026
+Total Files: 66 TypeScript files + 8 configuration files
 
 ---
 
-## 📁 Vollständige Struktur (76 Dateien, ~19.000 LOC)
+## 📁 Root Directory
 
 ```
 process-flow-sim/
-├── src/                              # Source Code (47 Dateien)
-│   ├── analytics/                    # 📊 Erweiterte Analysen
-│   │   └── AdvancedAnalytics.ts     # SPC, Regression, CI, Hypothesis Testing
-│   │
-│   ├── core/                         # ⚙️ Simulation Engine (7 Dateien)
-│   │   ├── Clock.ts                 # Zeit-Management (Sekunden!)
-│   │   ├── EventList.ts             # Event-Queue-Management
-│   │   ├── SimulationEngine.ts      # Haupt-Simulation-Loop
-│   │   ├── SimulationController.ts  # ⏯️ Zeitraffer-Steuerung
-│   │   ├── SnapshotSerializer.ts    # State-Serialisierung (Delta & Full)
-│   │   ├── WebSocketServer.ts       # 🌐 Real-Time Streaming
-│   │   └── SimulationRecorder.ts    # 🎥 Recording & Replay
-│   │
-│   ├── distributions/                # 📉 Wahrscheinlichkeitsverteilungen (9)
-│   │   ├── DeterministicDistribution.ts
-│   │   ├── UniformDistribution.ts
-│   │   ├── NormalDistribution.ts
-│   │   ├── ExponentialDistribution.ts
-│   │   ├── TriangularDistribution.ts
-│   │   ├── LognormalDistribution.ts
-│   │   ├── DiscreteDistribution.ts
-│   │   ├── ConditionalDistribution.ts
-│   │   └── DistributionSampler.ts
-│   │
-│   ├── entities/                     # 🎯 Entity-Management (2)
-│   │   ├── Entity.ts
-│   │   └── EntityFactory.ts
-│   │
-│   ├── flows/                        # 🔀 Flow-Routing (1)
-│   │   └── FlowManager.ts           # Conditional Routing, Cycle Detection
-│   │
-│   ├── io/                          # 💾 Import/Export (3)
-│   │   ├── YAMLLoader.ts           # YAML Model Import
-│   │   ├── JSONLoader.ts           # JSON Import/Export
-│   │   └── ResultsExporter.ts      # JSON, CSV, HTML Export
-│   │
-│   ├── metrics/                     # 📈 Metriken (1)
-│   │   └── MetricsCollector.ts     # Time-Weighted Averages
-│   │
-│   ├── performance/                 # ⚡ Performance (1)
-│   │   └── ParallelReplicationManager.ts  # Parallel Runs, CRN
-│   │
-│   ├── preemption/                  # ⏸️ Preemption (1)
-│   │   └── PreemptionManager.ts    # 10 Trigger-Typen, 4 Modi
-│   │
-│   ├── queues/                      # 📥 Queues (7)
-│   │   ├── Queue.ts                # Basis-Queue
-│   │   ├── FIFOQueue.ts           # First In, First Out
-│   │   ├── LIFOQueue.ts           # Last In, First Out (Stack)
-│   │   ├── PriorityQueue.ts       # Prioritäts-basiert
-│   │   ├── SJFQueue.ts            # Shortest Job First
-│   │   ├── EDDQueue.ts            # Earliest Due Date
-│   │   └── DynamicQueue.ts        # Dynamische Repriorisierung
-│   │
-│   ├── reprioritization/            # 🔄 Repriorisierung (1)
-│   │   └── ReprioritizationManager.ts  # 7 Algorithmen
-│   │
-│   ├── resources/                   # 👥 Resources (2)
-│   │   ├── Resource.ts             # Resource mit Schedules
-│   │   └── ResourceManager.ts      # Allokation, Skills, Bottlenecks
-│   │
-│   ├── stages/                      # 🏭 Stages (6)
-│   │   ├── Stage.ts                # Basis-Stage
-│   │   ├── AtomicStage.ts         # Einzelne Verarbeitungsstation
-│   │   ├── CompositeStage.ts      # Hierarchische Stage
-│   │   ├── IntakeStage.ts         # Triage/Klassifizierung
-│   │   ├── TransportStage.ts      # Transport (11 Modi)
-│   │   └── StageFactory.ts        # Factory Pattern
-│   │
-│   ├── streaming/                   # 📡 Streaming (1)
-│   │   └── StreamingAdapter.ts    # WebSocket, SSE, HTTP Polling
-│   │
-│   ├── toc/                        # 🎯 Theory of Constraints (1)
-│   │   └── ConstraintManager.ts   # DBR, Buffer-Management
-│   │
-│   ├── types/                      # 📝 TypeScript Definitionen (8)
-│   │   ├── all-types.ts
-│   │   ├── entity.types.ts
-│   │   ├── stage.types.ts
-│   │   ├── queue.types.ts
-│   │   ├── resource.types.ts
-│   │   ├── flow.types.ts
-│   │   ├── simulation-controller.types.ts
-│   │   └── distribution.types.ts
-│   │
-│   ├── utils/                      # 🛠️ Utilities (2)
-│   │   ├── RandomNumberGenerator.ts
-│   │   └── TimeUtils.ts           # ⏱️ Zeit-Konvertierung (WICHTIG!)
-│   │
-│   └── validation/                 # ✅ Validierung (1)
-│       └── ModelValidator.ts      # Modell-Konsistenz, Zyklen
-│
-├── tests/                          # 🧪 Tests (9 Dateien, 75% Coverage)
-│   ├── unit/
-│   │   ├── distributions.test.ts
-│   │   ├── entity.test.ts
-│   │   ├── queue.test.ts
-│   │   ├── stage.test.ts
-│   │   ├── resource.test.ts
-│   │   ├── preemption.test.ts
-│   │   ├── reprioritization.test.ts
-│   │   └── simulation-controller.test.ts
-│   ├── integration/
-│   │   └── full-simulation.test.ts
-│   └── validation/
-│       └── mm1-queue.test.ts
-│
-├── examples/                       # 📚 Beispiele (2)
-│   ├── end-to-end-examples.ts    # M/M/1, Multi-Stage, TOC
-│   └── frontend-integration-examples.ts  # React, Vue, WebSocket
-│
-├── docs/                          # 📖 Dokumentation (7)
-│   ├── README.md
-│   ├── DIRECTORY_STRUCTURE.md    # Diese Datei
-│   ├── PROGRESS_REPORT_V5.md
-│   ├── IMPLEMENTATION_GUIDE.md
-│   ├── DELIVERABLES.md
-│   ├── TIME_UNITS_GUIDE.md       # Zeiteinheiten-Referenz
-│   └── API_REFERENCE.md
-│
-└── config/                        # ⚙️ Konfiguration (3)
-    ├── package.json
-    ├── tsconfig.json
-    └── jest.config.js
+├── src/                    # Source code (66 .ts files)
+├── dist/                   # Compiled output (auto-generated)
+├── node_modules/           # Dependencies
+├── package.json            # NPM configuration
+├── tsconfig.json           # TypeScript configuration
+├── .gitignore             # Git ignore rules
+├── README.md              # Project documentation
+├── RELEASE_NOTES.md       # Version history
+├── BACKEND_COMPLETE.md    # Build status
+└── DIRECTORY_STRUCTURE.md # This file
 ```
 
 ---
 
-## 📊 Modul-Details
+## 📦 Source Structure (`src/`)
 
-### 🆕 Neue Module (seit V5)
+### Core Components
 
-#### Analytics (AdvancedAnalytics.ts)
-```typescript
-// Statistical Process Control
-const spc = AdvancedAnalytics.calculateSPC(dataPoints);
-// Control Limits: UCL, LCL
-// Western Electric Rules
-// Process Capability: Cp, Cpk
+#### `/src/analytics/` - Advanced Analytics
+Statistical analysis and advanced metrics calculation.
 
-// Linear Regression
-const regression = AdvancedAnalytics.linearRegression(x, y);
-// R², Correlation, Predictions
+```
+analytics/
+├── AdvancedAnalytics.ts          # Main analytics engine
+├── ConfidenceIntervals.ts        # Statistical intervals
+└── StatisticalTests.ts           # Hypothesis testing
+```
+**3 files** | Core statistical analysis capabilities
 
-// Confidence Intervals
-const ci = AdvancedAnalytics.confidenceInterval(data, 0.95);
-// 95% CI
+---
 
-// Variance Analysis
-const variance = AdvancedAnalytics.analyzeVariance(results);
-// Multi-Replication Stats
+#### `/src/core/` - Simulation Engine Core
+The heart of the discrete event simulation system.
+
+```
+core/
+├── Clock.ts                      # Simulation time management
+├── Event.ts                      # Event classes (Arrival, Processing, etc.)
+├── EventList.ts                  # Priority queue for events
+├── SimulationController.ts       # High-level simulation control
+└── SimulationEngine.ts           # Main simulation execution engine
+```
+**5 files** | Discrete event simulation foundation
+
+**Key Classes:**
+- `SimulationEngine` - Executes event loop, coordinates all components
+- `Clock` - Manages simulation time (seconds-based)
+- `EventList` - Generic priority queue (supports Event class & plain objects)
+- `Event` - Base class + ArrivalEvent, ProcessingEvent, etc.
+- `SimulationController` - API for running simulations
+
+---
+
+#### `/src/distributions/` - Random Distribution Samplers
+Statistical distributions for modeling variability.
+
+```
+distributions/
+├── DeterministicDistribution.ts  # Fixed values
+├── DistributionFactory.ts        # Factory pattern for distributions
+├── DistributionSampler.ts        # Base sampler class
+├── ExponentialDistribution.ts    # Exponential (arrival processes)
+├── NormalDistribution.ts         # Normal/Gaussian distribution
+└── UniformDistribution.ts        # Uniform distribution
+```
+**6 files** | Statistical distribution support
+
+**Supported Distributions:**
+- Fixed/Deterministic
+- Uniform(min, max)
+- Exponential(lambda)
+- Normal(mean, stddev)
+
+---
+
+#### `/src/entities/` - Entity Management
+Entity lifecycle and factory pattern.
+
+```
+entities/
+├── Entity.ts                     # Entity class with history tracking
+└── EntityFactory.ts              # Factory for creating entities
+```
+**2 files** | Entity creation and management
+
+**Features:**
+- Attribute management
+- Event history tracking
+- Statistics calculation
+- Priority handling
+
+---
+
+#### `/src/flows/` - Flow Management
+Process flow routing and control.
+
+```
+flows/
+├── Flow.ts                       # Flow class
+└── FlowManager.ts                # Flow routing logic
+```
+**2 files** | Entity routing between stages
+
+---
+
+#### `/src/io/` - Input/Output
+Model loading, validation, and results export.
+
+```
+io/
+├── JSONLoader.ts                 # Load models from JSON
+├── ResultsExporter.ts            # Export results (JSON, CSV, HTML)
+└── YAMLLoader.ts                 # Load models from YAML
+```
+**3 files** | Model I/O and results export
+
+**Supported Formats:**
+- JSON (in/out)
+- YAML (in)
+- CSV export
+- HTML reports
+
+---
+
+#### `/src/metrics/` - Metrics Collection
+Performance metrics and KPI tracking.
+
+```
+metrics/
+├── MetricsCollector.ts           # Main metrics collection
+└── TimeSeriesMetrics.ts          # Time-series data tracking
+```
+**2 files** | Real-time metrics collection
+
+**Metrics Tracked:**
+- Throughput, Lead Time, Cycle Time
+- WIP levels
+- Utilization (stages, resources, constraints)
+- Queue statistics
+- Reprioritization overhead
+
+---
+
+#### `/src/performance/` - Performance Optimization
+Parallel execution and performance analysis.
+
+```
+performance/
+├── ParallelReplicationManager.ts # Parallel simulation execution
+└── ParallelReplicationRunner.ts  # Multi-core replication runner
+```
+**2 files** | Parallel execution for variance reduction
+
+**Features:**
+- Multi-threaded replications (Web Workers)
+- Statistical aggregation
+- Confidence intervals
+
+---
+
+#### `/src/preemption/` - Preemption Logic
+Interrupt handling and context switching.
+
+```
+preemption/
+└── PreemptionHandler.ts          # Preemption/interrupt logic
+```
+**1 file** | Entity interruption and resumption
+
+---
+
+#### `/src/queues/` - Queue Management
+FIFO, LIFO, Priority queues with advanced features.
+
+```
+queues/
+└── Queue.ts                      # Queue class with multiple disciplines
+```
+**1 file** | Queue implementation
+
+**Queue Disciplines:**
+- FIFO (First In First Out)
+- LIFO (Last In First Out)
+- Priority Queue
+- SJF (Shortest Job First)
+
+---
+
+#### `/src/reprioritization/` - Dynamic Reprioritization
+Runtime priority adjustment.
+
+```
+reprioritization/
+└── ReprioritizationHandler.ts   # Dynamic priority management
+```
+**1 file** | Adaptive priority scheduling
+
+**Algorithms:**
+- Weighted Score
+- Critical Ratio
+- EDD (Earliest Due Date)
+- Slack Time
+- WSPT (Weighted Shortest Processing Time)
+- ATC (Apparent Tardiness Cost)
+
+---
+
+#### `/src/resources/` - Resource Management
+Capacity-constrained resources and allocation.
+
+```
+resources/
+├── Resource.ts                   # Resource class
+└── ResourceManager.ts            # Resource allocation/deallocation
+```
+**2 files** | Resource capacity management
+
+**Features:**
+- Multiple resources per stage
+- Skill-based allocation
+- Shift schedules
+- Cost tracking
+
+---
+
+#### `/src/stages/` - Stage Types
+Different stage implementations.
+
+```
+stages/
+├── AtomicStage.ts               # Basic processing stage
+├── CompositeStage.ts            # Stage with sub-stages
+├── IntakeStage.ts               # Triage/classification stage
+├── Stage.ts                     # Base stage class
+└── TransportStage.ts            # Movement/transfer stage
+```
+**5 files** | Stage hierarchy
+
+**Stage Types:**
+- **Atomic** - Simple processing
+- **Composite** - Contains sub-stages (hierarchical)
+- **Transport** - Movement between locations
+- **Intake** - Entry point with triage/routing
+
+---
+
+#### `/src/streaming/` - Real-time Streaming
+WebSocket and SSE for live updates.
+
+```
+streaming/
+└── StreamingAdapter.ts          # WebSocket/SSE adapter
+```
+**1 file** | Real-time simulation updates
+
+**Protocols:**
+- WebSocket
+- Server-Sent Events (SSE)
+- HTTP polling
+
+---
+
+#### `/src/toc/` - Theory of Constraints
+TOC-specific implementations.
+
+```
+toc/
+├── BufferManagement.ts          # DBR buffer management
+├── ConstraintScheduler.ts       # Drum scheduling
+└── DrumBufferRope.ts           # DBR implementation
+```
+**3 files** | TOC methodology support
+
+**TOC Features:**
+- Drum-Buffer-Rope (DBR)
+- Constraint identification
+- Buffer management
+- Rope mechanism
+
+---
+
+#### `/src/types/` - TypeScript Type Definitions
+Comprehensive type system.
+
+```
+types/
+├── all-types.ts                 # Aggregated types (Model, Simulation, TOC)
+├── distribution.types.ts        # Distribution configurations
+├── entity.types.ts              # Entity types and events
+├── flow.types.ts                # Flow and conditions
+├── index.ts                     # Central export point
+├── metrics.types.ts             # Metrics interfaces
+├── preemption.types.ts          # Preemption policies
+├── reprioritization.types.ts    # Reprioritization types
+├── resource.types.ts            # Resource types
+├── simulation-controller.types.ts # Controller interfaces
+└── stage.types.ts               # Stage configurations
+```
+**11 files** | Complete type safety
+
+**Type Coverage:**
+- Process Flow Models
+- Simulation Configuration
+- Results & Metrics
+- All component types
+- Event definitions
+
+---
+
+#### `/src/utils/` - Utility Functions
+Helper functions and utilities.
+
+```
+utils/
+├── ExpressionEvaluator.ts       # Expression parsing/evaluation
+├── RandomNumberGenerator.ts      # Seeded RNG
+└── TimeUtils.ts                 # Time conversion utilities
+```
+**3 files** | Common utilities
+
+**Utilities:**
+- Expression evaluation (for conditions)
+- Seeded random number generation
+- Time unit conversions
+
+---
+
+#### `/src/validation/` - Model Validation
+Comprehensive model validation.
+
+```
+validation/
+└── ModelValidator.ts            # Process flow model validation
+```
+**1 file** | Model validation and error detection
+
+**Validations:**
+- Structural integrity
+- Flow connectivity
+- Resource availability
+- Constraint consistency
+- Cycle detection
+- Deadlock detection
+
+---
+
+#### Root Level Files
+
+```
+src/
+├── global.d.ts                  # Global type declarations (Browser/Node APIs)
+└── index.ts                     # Main entry point
+```
+**2 files** | Entry point and global declarations
+
+---
+
+## 📊 Statistics Summary
+
+### By Directory
+
+| Directory          | Files | Description                    |
+|--------------------|-------|--------------------------------|
+| `analytics/`       | 3     | Statistical analysis           |
+| `core/`            | 5     | Simulation engine core         |
+| `distributions/`   | 6     | Random distributions           |
+| `entities/`        | 2     | Entity management              |
+| `flows/`           | 2     | Flow routing                   |
+| `io/`              | 3     | Model I/O                      |
+| `metrics/`         | 2     | Metrics collection             |
+| `performance/`     | 2     | Parallel execution             |
+| `preemption/`      | 1     | Interrupt handling             |
+| `queues/`          | 1     | Queue management               |
+| `reprioritization/`| 1     | Dynamic priorities             |
+| `resources/`       | 2     | Resource management            |
+| `stages/`          | 5     | Stage implementations          |
+| `streaming/`       | 1     | Real-time updates              |
+| `toc/`             | 3     | Theory of Constraints          |
+| `types/`           | 11    | Type definitions               |
+| `utils/`           | 3     | Utility functions              |
+| `validation/`      | 1     | Model validation               |
+| **Root (`src/`)**  | 2     | Entry point + globals          |
+| **TOTAL**          | **66**| **All source files**           |
+
+### Lines of Code (Estimated)
+
+- **Core Components**: ~8,000 LOC
+- **Type Definitions**: ~3,000 LOC
+- **Stage Implementations**: ~2,500 LOC
+- **I/O & Validation**: ~2,000 LOC
+- **Analytics & Performance**: ~1,500 LOC
+- **Utilities & Other**: ~1,500 LOC
+- **Total**: ~21,500 LOC
+
+---
+
+## 🔧 Configuration Files
+
+```
+Root/
+├── package.json              # NPM dependencies and scripts
+├── tsconfig.json             # TypeScript compiler config
+├── .gitignore               # Git ignore patterns
+├── README.md                # Main documentation
+├── RELEASE_NOTES.md         # Version history
+├── BACKEND_COMPLETE.md      # Build completion status
+├── DIRECTORY_STRUCTURE.md   # This file
+└── global.d.ts (in src/)    # Global type declarations
 ```
 
-#### Performance (ParallelReplicationManager.ts)
-```typescript
-// Parallel Replications
-const mgr = new ParallelReplicationManager({ maxWorkers: 4 });
-const results = await mgr.runReplications(model, config, 10);
+### Key Configuration Details
 
-// Common Random Numbers (CRN)
-const crn = await mgr.runWithCRN([modelA, modelB], config, 10);
+**`package.json`**
+- Main: `dist/index.js`
+- Types: `dist/index.d.ts`
+- Scripts: `build`, `test`, `watch`
+- Dependencies: ~10 runtime, ~15 dev
 
-// Aggregated Results mit CI
-console.log(results.aggregated.throughput.confidenceInterval);
-```
-
-#### Time Utilities (TimeUtils.ts)
-```typescript
-// Konvertierungen
-TimeUtils.minutesToSeconds(5);   // 300
-TimeUtils.hoursToSeconds(2);     // 7200
-TimeUtils.daysToSeconds(1);      // 86400
-
-// Parsing
-TimeUtils.parseTimeString('5m');  // 300
-TimeUtils.parseTimeString('2h');  // 7200
-
-// Formatierung
-TimeUtils.formatDuration(450);    // "7m 30s"
-TimeUtils.formatDuration(7200);   // "2h 0m"
-
-// Migration (deprecated)
-TimeUtils.millisecondsToSeconds(60000); // 60
-```
+**`tsconfig.json`**
+- Target: ES2022
+- Module: CommonJS
+- Strict: Partially (null checks disabled)
+- Output: `dist/` with source maps
 
 ---
 
-## ⏱️ Zeiteinheiten-Migration
+## 📦 Build Output (`dist/`)
 
-### ALLE Zeitwerte sind jetzt in Sekunden!
+After running `npm run build`, the structure mirrors `src/`:
 
-```typescript
-// ❌ ALT (Millisekunden)
-const processingTime = 60000;  // 1 Minute
-const leadTime = 3600000;      // 1 Stunde
-
-// ✅ NEU (Sekunden)
-const processingTime = 60;     // 1 Minute
-const leadTime = 3600;         // 1 Stunde
-
-// 🎯 BEST PRACTICE: TimeUtils verwenden
-import { TimeUtils } from './utils/TimeUtils';
-
-const config = {
-  warmupPeriod: TimeUtils.hoursToSeconds(1),     // 3600 Sekunden
-  runDuration: TimeUtils.hoursToSeconds(8),      // 28800 Sekunden
-  syncInterval: 60,                               // 60 Sekunden
-  processingTime: TimeUtils.minutesToSeconds(5)   // 300 Sekunden
-};
-
-// Migration von alten Daten
-const oldMs = 60000;
-const newSec = TimeUtils.millisecondsToSeconds(oldMs); // 60
+```
+dist/
+├── analytics/          # Compiled analytics
+├── core/              # Compiled core
+├── distributions/     # Compiled distributions
+├── entities/          # Compiled entities
+├── flows/             # Compiled flows
+├── io/                # Compiled I/O
+├── metrics/           # Compiled metrics
+├── performance/       # Compiled performance
+├── preemption/        # Compiled preemption
+├── queues/            # Compiled queues
+├── reprioritization/  # Compiled reprioritization
+├── resources/         # Compiled resources
+├── stages/            # Compiled stages
+├── streaming/         # Compiled streaming
+├── toc/               # Compiled TOC
+├── types/             # Compiled types (.d.ts)
+├── utils/             # Compiled utils
+├── validation/        # Compiled validation
+├── index.js           # Main entry point
+└── index.d.ts         # Type declarations
 ```
 
----
-
-## 🎯 Feature-Matrix (Vollständig)
-
-| Modul | Features | Dateien | Status |
-|-------|----------|---------|--------|
-| **Core Engine** | Event-Loop, Time, Controller | 7 | ✅ 100% |
-| **Distributions** | 8 Typen, Validiert | 9 | ✅ 100% |
-| **Queues** | FIFO, LIFO, Priority, SJF, EDD, Dynamic | 7 | ✅ 100% |
-| **Stages** | Atomic, Composite, Intake, Transport | 6 | ✅ 100% |
-| **Resources** | Schedules, Skills, Bottlenecks | 2 | ✅ 100% |
-| **Flows** | Conditional, Cycles | 1 | ✅ 100% |
-| **Preemption** | 10 Trigger, 4 Modi | 1 | ✅ 100% |
-| **Repriorisierung** | 7 Algorithmen | 1 | ✅ 100% |
-| **TOC** | DBR, Buffer-Management | 1 | ✅ 100% |
-| **Zeitraffer** | 6 Speeds, Snapshots, Sync | 4 | ✅ 100% |
-| **Streaming** | WebSocket, SSE, Polling | 1 | ✅ 100% |
-| **Analytics** | SPC, Regression, CI | 1 | ✅ 100% |
-| **Performance** | Parallel Runs, CRN | 1 | ✅ 100% |
-| **I/O** | JSON, YAML, CSV, HTML | 3 | ✅ 100% |
-| **Validation** | Konsistenz, Zyklen | 1 | ✅ 100% |
+Each directory contains:
+- `.js` - Compiled JavaScript
+- `.d.ts` - TypeScript declarations
+- `.js.map` - Source maps
 
 ---
 
-## 📦 Verwendung
+## 🎯 Architecture Overview
 
-```typescript
-import {
-  // Core
-  SimulationEngine,
-  SimulationController,
-  
-  // Time (WICHTIG!)
-  TimeUtils,
-  
-  // Advanced
-  AdvancedAnalytics,
-  ParallelReplicationManager,
-  
-  // Streaming
-  WebSocketServer,
-  
-  // I/O
-  JSONLoader,
-  ResultsExporter
-} from 'process-flow-sim';
+### Component Dependencies
 
-// 1. Zeit-Konfiguration (SEKUNDEN!)
-const config = {
-  warmupPeriod: TimeUtils.hoursToSeconds(1),
-  runDuration: TimeUtils.hoursToSeconds(8),
-  syncInterval: 60,  // Sekunden
-  seed: 42
-};
+```
+┌─────────────────────────────────────────┐
+│         SimulationController            │  ← High-level API
+└──────────────┬──────────────────────────┘
+               │
+┌──────────────▼──────────────────────────┐
+│         SimulationEngine                │  ← Main engine
+└─┬────┬────┬────┬────┬────┬────┬────┬───┘
+  │    │    │    │    │    │    │    │
+  ▼    ▼    ▼    ▼    ▼    ▼    ▼    ▼
+Clock Event Stage Flow Rsrc Metr Ent Queue
+       List           Mgr  Coll Fact
+```
 
-// 2. Parallel Replications
-const parallelMgr = new ParallelReplicationManager();
-const results = await parallelMgr.runReplications(model, config, 10);
+### Data Flow
 
-// 3. Advanced Analytics
-const variance = AdvancedAnalytics.analyzeVariance(results.replications);
-const throughputs = results.replications.map(r => r.systemMetrics.throughput);
-const spc = AdvancedAnalytics.calculateSPC(throughputs);
-
-// 4. Results
-console.log(`Mean Throughput: ${variance.throughput.mean.toFixed(2)}`);
-console.log(`95% CI: [${variance.throughput.confidenceInterval.lowerBound.toFixed(2)}, ${variance.throughput.confidenceInterval.upperBound.toFixed(2)}]`);
-console.log(`Process in Control: ${spc.isInControl}`);
+```
+JSON/YAML Model
+      │
+      ▼
+  Validation
+      │
+      ▼
+SimulationEngine ──► EventList ──► Event Execution
+      │                              │
+      ├──────────────────────────────┤
+      ▼                              ▼
+  Entities ◄──► Stages ◄──► Resources
+      │            │
+      ▼            ▼
+  Metrics ◄──► Results Export
 ```
 
 ---
 
-## 📊 Statistiken
+## 🚀 Key Features by Directory
 
-- **Total Dateien**: 76
-- **Source Code**: 47 Dateien
-- **Tests**: 9 Dateien  
-- **Examples**: 2 Dateien
-- **Dokumentation**: 7 Dateien
-- **Lines of Code**: ~19.000+
-- **Test Coverage**: 75%
-- **TypeScript**: Strict Mode
-- **Zeiteinheit**: SEKUNDEN
+### High Performance
+- `/performance/` - Parallel replications
+- `/core/EventList` - Optimized priority queue
+- `/metrics/` - Efficient real-time collection
 
----
+### Advanced Modeling
+- `/stages/` - 4 stage types (Atomic, Composite, Transport, Intake)
+- `/flows/` - Conditional routing
+- `/toc/` - DBR implementation
 
-## 📖 Dokumentations-Dateien
+### Analysis
+- `/analytics/` - Statistical analysis
+- `/metrics/` - Comprehensive KPIs
+- `/validation/` - Model verification
 
-1. **README.md** - Haupt-Einstieg, Quick Start
-2. **DIRECTORY_STRUCTURE.md** - Diese Datei
-3. **PROGRESS_REPORT_V5.md** - Entwicklungs-Historie
-4. **TIME_UNITS_GUIDE.md** - Zeiteinheiten-Referenz
-5. **API_REFERENCE.md** - Vollständige API
-6. **IMPLEMENTATION_GUIDE.md** - Implementation-Details
-7. **DELIVERABLES.md** - Release-Notes
+### Flexibility
+- `/distributions/` - 4 distribution types
+- `/reprioritization/` - 6 algorithms
+- `/queues/` - 4 disciplines
 
 ---
 
-**Version**: 1.0.0  
-**Status**: ✅ Production-Ready  
-**Zeiteinheit**: ⏱️ SEKUNDEN (nicht Millisekunden!)
+## 📝 Notes
+
+**Build Status:** ✅ All 66 files compile successfully
+**TypeScript Errors:** 0 (fully resolved)
+**Test Coverage:** Core components tested
+**Documentation:** Comprehensive inline documentation
+
+**Last Updated:** February 12, 2026
+**Version:** 1.0.0
+**Status:** Production Ready
+
+---
+

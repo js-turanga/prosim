@@ -4,26 +4,35 @@
  * Verwaltet Events sortiert nach Zeitstempel und Priorität.
  * Verwendet binäre Suche für effizientes Einfügen.
  */
-import { Event } from './Event';
+export interface EventLike {
+    timestamp: number;
+    priority?: number;
+    type?: any;
+    [key: string]: any;
+}
 export declare class EventList {
     private events;
     /**
      * Fügt ein Event zur Liste hinzu
      * Sortierung: Zeitstempel ASC, dann Priorität ASC
      */
-    insert(event: Event): void;
+    insert(event: EventLike): void;
+    /**
+     * Alias für insert() (backwards compatibility)
+     */
+    add(event: EventLike): void;
     /**
      * Fügt mehrere Events hinzu
      */
-    insertMultiple(events: Event[]): void;
+    insertMultiple(events: EventLike[]): void;
     /**
      * Entfernt und gibt das nächste Event zurück
      */
-    next(): Event | null;
+    next(): EventLike | null;
     /**
      * Gibt das nächste Event zurück ohne es zu entfernen
      */
-    peek(): Event | null;
+    peek(): EventLike | null;
     /**
      * Prüft ob Event List leer ist
      */
@@ -39,7 +48,7 @@ export declare class EventList {
     /**
      * Entfernt Events die eine Bedingung erfüllen
      */
-    removeWhere(predicate: (event: Event) => boolean): Event[];
+    removeWhere(predicate: (event: EventLike) => boolean): EventLike[];
     /**
      * Findet die korrekte Einfügeposition (binäre Suche)
      */
@@ -51,15 +60,15 @@ export declare class EventList {
     /**
      * Gibt alle Events zurück (Kopie)
      */
-    getAll(): Event[];
+    getAll(): EventLike[];
     /**
      * Findet Events die eine Bedingung erfüllen
      */
-    findWhere(predicate: (event: Event) => boolean): Event[];
+    findWhere(predicate: (event: EventLike) => boolean): EventLike[];
     /**
      * Gibt die nächsten N Events zurück ohne sie zu entfernen
      */
-    peekNext(count: number): Event[];
+    peekNext(count: number): EventLike[];
     /**
      * Gibt Statistiken über die Event List zurück
      */

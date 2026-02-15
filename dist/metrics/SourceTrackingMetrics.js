@@ -226,7 +226,7 @@ class SourceTrackingMetrics {
             recommendations.push('Implement Round-Robin or Weighted Fair Queuing');
             recommendations.push('Add separate capacity reservations per source');
         }
-        const highThroughputSources = metrics.filter(m => m.metrics.throughput > metrics[0]?.metrics.throughput * 0.7);
+        const highThroughputSources = metrics.filter(m => m.metrics.throughput > (metrics[0]?.metrics.throughput ?? 0) * 0.7);
         if (highThroughputSources.length === 1) {
             recommendations.push(`Source '${highThroughputSources[0]?.source}' dominates - consider load balancing`);
         }

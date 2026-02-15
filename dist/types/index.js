@@ -17,6 +17,7 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
     for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.ReprioritizationTriggerType = exports.ReprioritizationAlgorithm = void 0;
 // Base Types
 __exportStar(require("./distribution.types"), exports);
 __exportStar(require("./entity.types"), exports);
@@ -26,14 +27,16 @@ __exportStar(require("./resource.types"), exports);
 __exportStar(require("./flow.types"), exports);
 // Preemption Types
 __exportStar(require("./preemption.types"), exports);
-// Reprioritization Types
-__exportStar(require("./reprioritization.types"), exports);
+// Reprioritization Types - Avoid duplicate PriorityChangeReason export
+var reprioritization_types_1 = require("./reprioritization.types");
+Object.defineProperty(exports, "ReprioritizationAlgorithm", { enumerable: true, get: function () { return reprioritization_types_1.ReprioritizationAlgorithm; } });
+Object.defineProperty(exports, "ReprioritizationTriggerType", { enumerable: true, get: function () { return reprioritization_types_1.ReprioritizationTriggerType; } });
+// Simulation Controller Types
+__exportStar(require("./simulation-controller.types"), exports);
 // Simulation Types
 __exportStar(require("./simulation.types"), exports);
-// Metrics Types
-__exportStar(require("./metrics.types"), exports);
-// TOC Types
-__exportStar(require("./toc.types"), exports);
 // Model Types
 __exportStar(require("./model.types"), exports);
+// TOC Types
+__exportStar(require("./toc.types"), exports);
 //# sourceMappingURL=index.js.map

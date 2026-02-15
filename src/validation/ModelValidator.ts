@@ -29,13 +29,17 @@ export class ModelValidator {
     }
     
     // Stages validieren
-    for (const stage of model.stages) {
-      this.validateStage(stage, model);
+    if (model.stages) {
+      for (const stage of model.stages) {
+        this.validateStage(stage, model);
+      }
     }
     
     // Flows validieren
-    for (const flow of model.flows) {
-      this.validateFlow(flow, model);
+    if (model.flows) {
+      for (const flow of model.flows) {
+        this.validateFlow(flow, model);
+      }
     }
     
     // Resources validieren
@@ -90,7 +94,7 @@ export class ModelValidator {
     
     // Entry Stage existiert?
     if (process.entryStage) {
-      const entryStage = model.stages.find(s => s.id === process.entryStage);
+      const entryStage = model.stages?.find(s => s.id === process.entryStage);
       if (!entryStage) {
         this.addError(
           'ENTRY_STAGE_NOT_FOUND',
@@ -187,7 +191,7 @@ export class ModelValidator {
     
     // Children existieren?
     for (const childId of stage.childStages) {
-      const child = model.stages.find(s => s.id === childId);
+      const child = model.stages?.find(s => s.id === childId);
       if (!child) {
         this.addError(
           'CHILD_STAGE_NOT_FOUND',
@@ -269,13 +273,13 @@ export class ModelValidator {
     }
     
     // From-Stage existiert?
-    const fromStage = model.stages.find(s => s.id === flow.fromStage);
+    const fromStage = model.stages?.find(s => s.id === flow.fromStage);
     if (!fromStage) {
       this.addError('FLOW_FROM_STAGE_NOT_FOUND', `From stage ${flow.fromStage} not found`, context);
     }
     
     // To-Stage existiert?
-    const toStage = model.stages.find(s => s.id === flow.toStage);
+    const toStage = model.stages?.find(s => s.id === flow.toStage);
     if (!toStage) {
       this.addError('FLOW_TO_STAGE_NOT_FOUND', `To stage ${flow.toStage} not found`, context);
     }
@@ -351,6 +355,8 @@ export class ModelValidator {
     const visited = new Set<string>();
     const recursionStack = new Set<string>();
     
+    if (!model.flows || !model.stages) return cycles;
+    
     const flowsByFrom = new Map<string, Flow[]>();
     for (const flow of model.flows) {
       if (!flowsByFrom.has(flow.fromStage)) {
@@ -395,6 +401,8 @@ export class ModelValidator {
   private findUnreachableStages(model: ProcessFlowModel): string[] {
     const reachable = new Set<string>();
     
+    if (!model.stages || !model.flows) return [];
+    
     // Entry Stages sind per Definition erreichbar
     for (const process of model.processes) {
       if (process.entryStage) {
@@ -432,6 +440,8 @@ export class ModelValidator {
    */
   private findDeadEndStages(model: ProcessFlowModel): string[] {
     const stagesWithOutgoingFlows = new Set<string>();
+    
+    if (!model.stages || !model.flows) return [];
     
     for (const flow of model.flows) {
       stagesWithOutgoingFlows.add(flow.fromStage);

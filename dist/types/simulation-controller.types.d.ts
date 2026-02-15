@@ -1,4 +1,8 @@
 /**
+ * Zusätzliche Type Definitions für Simulation Controller
+ * (Ergänzung zu existierendem all-types.ts)
+ */
+/**
  * Playback-Geschwindigkeiten
  */
 export declare enum PlaybackSpeed {
@@ -8,6 +12,15 @@ export declare enum PlaybackSpeed {
     FAST = "FAST",// 2.0x
     FASTEST = "FASTEST",// 10.0x
     UNLIMITED = "UNLIMITED",// Infinity
+    CUSTOM = "CUSTOM"
+}
+/**
+ * Sync Point Types
+ */
+export declare enum SyncPointType {
+    TIME = "TIME",// Specific simulation time
+    EVENT_COUNT = "EVENT_COUNT",// After N events
+    ENTITY_COUNT = "ENTITY_COUNT",// After N entities completed
     CUSTOM = "CUSTOM"
 }
 /**
@@ -35,7 +48,7 @@ export interface SimulationSnapshot {
  */
 export interface SyncPoint {
     id: string;
-    type: 'TIME' | 'EVENT_COUNT' | 'ENTITY_COUNT' | 'CUSTOM';
+    type: SyncPointType;
     value: number;
     triggered?: boolean;
     condition?: (snapshot: SimulationSnapshot) => boolean;

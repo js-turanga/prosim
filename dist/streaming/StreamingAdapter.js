@@ -186,7 +186,7 @@ class HTTPPollingAdapter extends StreamingAdapter {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify(message)
-        }).catch(error => {
+        }).catch((error) => {
             console.error('Failed to send HTTP message:', error);
         });
     }

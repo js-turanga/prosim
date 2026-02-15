@@ -132,4 +132,12 @@ export interface EntityStatistics {
   stagesVisited: number;
   queuesVisited: number;
   waitToProcessRatio: number;
+  
+  // Derived/Alias properties
+  leadTime?: number;             // Total time in system (alias for totalTime)
+  cycleTime?: number;            // Processing + Transport time
+  totalQueueTime?: number;       // Total time waiting in queues (alias for waitTime)
+  totalProcessingTime?: number;  // Alias for processingTime
+  flowEfficiency?: number;       // Processing time / Total time
+  reworkCount?: number;          // Number of rework cycles
 }

@@ -6,6 +6,7 @@
  * YAML ist menschenlesbar und gut für Konfiguration geeignet.
  */
 
+import * as yaml from 'js-yaml';
 import { ProcessFlowModel, Process } from '../types/all-types';
 import { Stage } from '../types/stage.types';
 import { Flow } from '../types/flow.types';
@@ -16,11 +17,12 @@ export class YAMLLoader {
    * Lädt ein Model aus YAML-String
    */
   async loadFromString(yamlContent: string): Promise<ProcessFlowModel> {
-    // In echter Implementierung würde hier ein YAML-Parser verwendet werden
-    // z.B. js-yaml: import yaml from 'js-yaml';
-    // const data = yaml.load(yamlContent);
-    
-    throw new Error('YAML parsing requires js-yaml library. Install with: npm install js-yaml');
+    try {
+      const data = yaml.load(yamlContent) as any;
+      return this.parseYAMLToModel(data);
+    } catch (error) {
+      throw new Error(`Failed to parse YAML: ${error}`);
+    }
   }
   
   /**
@@ -239,11 +241,38 @@ simulation:
    * Validiert YAML-Struktur
    */
   validateYAML(data: any): boolean {
-    const required = ['id', 'name', 'processes', 'stages', 'flows', 'resources'];
+    // Only name is required
+    if (!data.name) {
+      throw new Error('Missing required field: name');
+    }
     
-    for (const field of required) {
-      if (!data[field]) {
-        throw new Error(`Missing required field: ${field}`);
+    // Validate array types if present (allow empty arrays)
+    if (data.processes !== undefined && !Array.isArray(data.processes)) {
+      throw new Error('processes must be an array');
+    }
+    
+    if (data.stages !== undefined && !Array.isArray(data.stages)) {
+      throw new Error('stages must be an array');
+    }
+    
+    if (data.flows !== undefined && !Array.isArray(data.flows)) {
+      throw new Error('flows must be an array');
+    }
+    
+    if (data.resources !== undefined && !Array.isArray(data.resources)) {
+      throw new Error('resources must be an array');
+    }
+    
+    // Validate simulation time values are positive
+    if (data.simulation) {
+      if (data.simulation.runDuration !== undefined && data.simulation.runDuration < 0) {
+        throw new Error('simulation.runDuration must be positive');
+      }
+      if (data.simulation.warmupPeriod !== undefined && data.simulation.warmupPeriod < 0) {
+        throw new Error('simulation.warmupPeriod must be positive');
+      }
+      if (data.simulation.replications !== undefined && data.simulation.replications < 1) {
+        throw new Error('simulation.replications must be at least 1');
       }
     }
     
@@ -257,17 +286,27 @@ simulation:
     this.validateYAML(data);
     
     const model: ProcessFlowModel = {
-      id: data.id,
       name: data.name,
-      version: data.version || '1.0.0',
       description: data.description || '',
-      processes: this.parseProcesses(data.processes),
-      stages: this.parseStages(data.stages),
-      flows: this.parseFlows(data.flows),
-      resources: this.parseResources(data.resources),
-      preemptionHierarchy: data.preemptionHierarchy,
-      systemConstraints: data.systemConstraints || []
+      processes: data.processes ? this.parseProcesses(data.processes) : [],
+      resources: data.resources ? this.parseResources(data.resources) : [],
+      arrivals: data.arrivals || [],
+      simulation: {
+        warmupPeriod: data.simulation?.warmupPeriod ?? 0,
+        runDuration: data.simulation?.runDuration ?? 3600,
+        replications: data.simulation?.replications ?? 1,
+        randomSeed: data.simulation?.randomSeed ?? data.simulation?.seed ?? 42
+      }
     };
+    
+    // Set optional/legacy properties if present (using type assertion)
+    const modelAny = model as any;
+    if (data.id) modelAny.id = data.id;
+    if (data.version) modelAny.version = data.version;
+    if (data.stages) modelAny.stages = this.parseStages(data.stages);
+    if (data.flows) modelAny.flows = this.parseFlows(data.flows);
+    if (data.preemptionHierarchy) modelAny.preemptionHierarchy = data.preemptionHierarchy;
+    if (data.systemConstraints) modelAny.systemConstraints = data.systemConstraints || [];
     
     return model;
   }
@@ -279,6 +318,9 @@ simulation:
     return data.map(p => ({
       id: p.id,
       name: p.name,
+      type: p.type || 'default',
+      stages: p.stages || [],
+      flows: p.flows || [],
       entryStage: p.entryStage,
       arrivalConfig: p.arrivalConfig,
       entityType: p.entityType || 'Entity',
@@ -316,8 +358,8 @@ simulation:
       preemptionPolicy: s.preemptionPolicy,
       reprioritizationPolicy: s.reprioritizationPolicy,
       description: s.description,
-      processingEntities: [],
-      preemptedEntities: [],
+      processingEntities: [] as any[],
+      preemptedEntities: [] as any[],
       blocked: false,
       metrics: {} as any
     }));
@@ -348,7 +390,7 @@ simulation:
       costPerTimeUnit: r.costPerTimeUnit,
       availability: r.availability,
       available: r.capacity,
-      allocations: [],
+      allocations: [] as any[],
       metrics: {} as any
     }));
   }

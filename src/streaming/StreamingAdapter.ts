@@ -55,12 +55,12 @@ export class WebSocketAdapter extends StreamingAdapter {
           console.log('WebSocket disconnected');
         };
         
-        this.ws.onerror = (error) => {
+        this.ws.onerror = (error: Event) => {
           console.error('WebSocket error:', error);
           reject(error);
         };
         
-        this.ws.onmessage = (event) => {
+        this.ws.onmessage = (event: MessageEvent) => {
           if (this.messageCallback) {
             try {
               const message = JSON.parse(event.data);
@@ -121,13 +121,13 @@ export class SSEAdapter extends StreamingAdapter {
           resolve();
         };
         
-        this.eventSource.onerror = (error) => {
+        this.eventSource.onerror = (error: Event) => {
           console.error('SSE error:', error);
           this.isConnected = false;
           reject(error);
         };
         
-        this.eventSource.onmessage = (event) => {
+        this.eventSource.onmessage = (event: MessageEvent) => {
           if (this.messageCallback) {
             try {
               const message = JSON.parse(event.data);
@@ -209,7 +209,7 @@ export class HTTPPollingAdapter extends StreamingAdapter {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify(message)
-    }).catch(error => {
+    }).catch((error: any) => {
       console.error('Failed to send HTTP message:', error);
     });
   }
@@ -242,7 +242,7 @@ export class HTTPPollingAdapter extends StreamingAdapter {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
       
-      const data = await response.json();
+      const data = await response.json() as any;
       
       if (data.messages && data.messages.length > 0) {
         for (const message of data.messages) {

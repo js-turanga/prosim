@@ -9,8 +9,8 @@ export declare class Entity implements IEntity {
     type: string;
     priority: number;
     arrivalTime: number;
-    currentStage?: string | undefined;
-    dueDate?: number | undefined;
+    currentStage?: string;
+    dueDate?: number;
     history: EntityHistoryEvent[];
     attributes: Map<string, any>;
     priorityHistory: PriorityChange[];
@@ -24,7 +24,7 @@ export declare class Entity implements IEntity {
     sourceStage?: string;
     sourceTimestamp?: number;
     constructor(id: string, type: string, priority: number, arrivalTime: number, // Sekunden
-    currentStage?: string | undefined, dueDate?: number | undefined, // Sekunden
+    currentStage?: string, dueDate?: number, // Sekunden
     sourceStage?: string);
     /**
      * Fügt Event zur Historie hinzu
@@ -64,6 +64,14 @@ export declare class Entity implements IEntity {
     getLastInterruptTime(): number | undefined;
     /**
      * Berechnet Lead Time (Sekunden)
+     * Lead Time = Zeit von Ankunft bis Abschluss
+     *
+     * Für completed entities: Zeit bis letztes PROCESSING_COMPLETED
+     * Für in-progress entities: Zeit bis currentTime
+     *
+     * Eine Entity gilt als "completed" wenn:
+     * - Sie ein PROCESSING_COMPLETED Event hat UND
+     * - KEIN STAGE_ENTERED Event danach kommt
      */
     calculateLeadTime(currentTime: number): number;
     /**

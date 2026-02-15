@@ -86,14 +86,6 @@ export interface ReprioritizationStatistics {
   lastReprioritizationTime: number;  // Sekunden
 }
 
-/**
- * Priority Change Reason
- */
-export enum PriorityChangeReason {
-  INITIAL = 'INITIAL',
-  REPRIORITIZATION = 'REPRIORITIZATION',
-  PREEMPTION = 'PREEMPTION',
-  MANUAL = 'MANUAL',
-  TRIAGE = 'TRIAGE',
-  SLA_ESCALATION = 'SLA_ESCALATION'
-}
+// Re-export PriorityChangeReason from entity.types to avoid duplication
+export { PriorityChangeReason } from './entity.types';
+

@@ -18,6 +18,12 @@ class EventList {
         this.events.splice(index, 0, event);
     }
     /**
+     * Alias für insert() (backwards compatibility)
+     */
+    add(event) {
+        this.insert(event);
+    }
+    /**
      * Fügt mehrere Events hinzu
      */
     insertMultiple(events) {
@@ -100,7 +106,9 @@ class EventList {
         }
         // Bei gleichem Zeitstempel: Priorität
         // Niedrigere Priorität = zuerst (0 vor 1)
-        return event1.priority < event2.priority;
+        const p1 = event1.priority ?? 0;
+        const p2 = event2.priority ?? 0;
+        return p1 < p2;
     }
     /**
      * Gibt alle Events zurück (Kopie)

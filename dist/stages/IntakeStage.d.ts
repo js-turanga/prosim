@@ -5,13 +5,13 @@
  * Sie führt Triage durch, klassifiziert Entities und routet sie basierend auf Attributen.
  */
 import { Stage } from './Stage';
-import { ProcessingEntity, IntakeStageConfig } from '../types/stage.types';
+import { ProcessingEntity, IntakeStageConfig, CategorizationRule } from '../types/stage.types';
 import { Entity } from '../entities/Entity';
 import { DistributionSampler } from '../distributions/DistributionSampler';
 export declare class IntakeStage extends Stage {
     private triageTimeDistribution?;
     private triageRules;
-    constructor(config: IntakeStageConfig, triageTimeDistribution?: DistributionSampler | undefined);
+    constructor(config: IntakeStageConfig, triageTimeDistribution?: DistributionSampler);
     canStartProcessing(): boolean;
     startProcessing(entity: Entity, timestamp: number, allocatedResources: string[]): ProcessingEntity;
     completeProcessing(processingEntity: ProcessingEntity, timestamp: number): void;
@@ -30,7 +30,7 @@ export declare class IntakeStage extends Stage {
     /**
      * Fügt Triage-Regel hinzu
      */
-    addTriageRule(rule: TriageRule): void;
+    addTriageRule(rule: CategorizationRule): void;
     /**
      * Entfernt Triage-Regel
      */

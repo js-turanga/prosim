@@ -14,6 +14,7 @@ import {
 import { Entity } from '../../src/entities/Entity';
 import { ProcessingEntity } from '../../src/types/stage.types';
 import { AtomicStage } from '../../src/stages/AtomicStage';
+import { TimeUtils } from '../../src/utils/TimeUtils';
 
 describe('PreemptionManager', () => {
   let manager: PreemptionManager;

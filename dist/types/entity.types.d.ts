@@ -3,6 +3,16 @@
  *
  * WICHTIG: Alle Zeitwerte in SEKUNDEN (nicht Millisekunden)
  */
+import { AttributeDistribution } from './distribution.types';
+/**
+ * Konfiguration für Entity-Erstellung
+ */
+export interface EntityCreationConfig {
+    type: string;
+    basePriority?: number;
+    attributeDistributions?: Map<string, AttributeDistribution>;
+    idGenerator?: () => string;
+}
 export interface Entity {
     id: string;
     type: string;
@@ -46,6 +56,7 @@ export interface EntityProcessingState {
     remainingTime: number;
     allocatedResources: string[];
     timestamp: number;
+    preemptionTime?: number;
     completionPercentage?: number;
 }
 export interface EntityHistoryEvent {
@@ -73,6 +84,9 @@ export declare enum EntityEventType {
     REPRIORITIZED = "REPRIORITIZED",
     BLOCKED = "BLOCKED",
     UNBLOCKED = "UNBLOCKED",
+    QUALITY_PASSED = "QUALITY_PASSED",
+    QUALITY_FAILED = "QUALITY_FAILED",
+    REWORK_REQUIRED = "REWORK_REQUIRED",
     COMPLETED = "COMPLETED",
     ABORTED = "ABORTED"
 }
@@ -105,5 +119,11 @@ export interface EntityStatistics {
     stagesVisited: number;
     queuesVisited: number;
     waitToProcessRatio: number;
+    leadTime?: number;
+    cycleTime?: number;
+    totalQueueTime?: number;
+    totalProcessingTime?: number;
+    flowEfficiency?: number;
+    reworkCount?: number;
 }
 //# sourceMappingURL=entity.types.d.ts.map

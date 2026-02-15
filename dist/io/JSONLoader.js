@@ -152,24 +152,34 @@ class JSONLoader {
      * Validiert JSON-Struktur
      */
     validateJSON(data) {
-        const required = ['id', 'name', 'processes', 'stages', 'flows', 'resources'];
-        for (const field of required) {
-            if (!data[field]) {
-                throw new Error(`Missing required field: ${field}`);
-            }
+        // Only name is required
+        if (!data.name) {
+            throw new Error('Missing required field: name');
         }
-        // Validiere Array-Felder
-        if (!Array.isArray(data.processes) || data.processes.length === 0) {
-            throw new Error('processes must be a non-empty array');
+        // Validate array types if present (allow empty arrays)
+        if (data.processes !== undefined && !Array.isArray(data.processes)) {
+            throw new Error('processes must be an array');
         }
-        if (!Array.isArray(data.stages) || data.stages.length === 0) {
-            throw new Error('stages must be a non-empty array');
+        if (data.stages !== undefined && !Array.isArray(data.stages)) {
+            throw new Error('stages must be an array');
         }
-        if (!Array.isArray(data.flows)) {
+        if (data.flows !== undefined && !Array.isArray(data.flows)) {
             throw new Error('flows must be an array');
         }
-        if (!Array.isArray(data.resources)) {
+        if (data.resources !== undefined && !Array.isArray(data.resources)) {
             throw new Error('resources must be an array');
+        }
+        // Validate simulation time values are positive
+        if (data.simulation) {
+            if (data.simulation.runDuration !== undefined && data.simulation.runDuration < 0) {
+                throw new Error('simulation.runDuration must be positive');
+            }
+            if (data.simulation.warmupPeriod !== undefined && data.simulation.warmupPeriod < 0) {
+                throw new Error('simulation.warmupPeriod must be positive');
+            }
+            if (data.simulation.replications !== undefined && data.simulation.replications < 1) {
+                throw new Error('simulation.replications must be at least 1');
+            }
         }
         return true;
     }
@@ -179,17 +189,32 @@ class JSONLoader {
     parseJSONToModel(data) {
         this.validateJSON(data);
         const model = {
-            id: data.id,
             name: data.name,
-            version: data.version || '1.0.0',
             description: data.description || '',
-            processes: this.parseProcesses(data.processes),
-            stages: this.parseStages(data.stages),
-            flows: this.parseFlows(data.flows),
-            resources: this.parseResources(data.resources),
-            preemptionHierarchy: data.preemptionHierarchy,
-            systemConstraints: data.systemConstraints || []
+            processes: data.processes ? this.parseProcesses(data.processes) : [],
+            resources: data.resources ? this.parseResources(data.resources) : [],
+            arrivals: data.arrivals || [],
+            simulation: {
+                warmupPeriod: data.simulation?.warmupPeriod ?? 0,
+                runDuration: data.simulation?.runDuration ?? 3600,
+                replications: data.simulation?.replications ?? 1,
+                randomSeed: data.simulation?.randomSeed ?? data.simulation?.seed ?? 42
+            }
         };
+        // Set optional/legacy properties if present (using type assertion)
+        const modelAny = model;
+        if (data.id)
+            modelAny.id = data.id;
+        if (data.version)
+            modelAny.version = data.version;
+        if (data.stages)
+            modelAny.stages = this.parseStages(data.stages);
+        if (data.flows)
+            modelAny.flows = this.parseFlows(data.flows);
+        if (data.preemptionHierarchy)
+            modelAny.preemptionHierarchy = data.preemptionHierarchy;
+        if (data.systemConstraints)
+            modelAny.systemConstraints = data.systemConstraints || [];
         return model;
     }
     /**
@@ -199,6 +224,9 @@ class JSONLoader {
         return data.map(p => ({
             id: p.id,
             name: p.name,
+            type: p.type || 'default',
+            stages: p.stages || [],
+            flows: p.flows || [],
             entryStage: p.entryStage,
             arrivalConfig: p.arrivalConfig,
             entityType: p.entityType || 'Entity',
@@ -275,30 +303,38 @@ class JSONLoader {
     validateModel(model) {
         const errors = [];
         const warnings = [];
-        // Prüfe Stage-Referenzen in Flows
-        const stageIds = new Set(model.stages.map(s => s.id));
-        for (const flow of model.flows) {
-            if (!stageIds.has(flow.fromStage)) {
-                errors.push(`Flow ${flow.id}: fromStage ${flow.fromStage} not found`);
-            }
-            if (!stageIds.has(flow.toStage)) {
-                errors.push(`Flow ${flow.id}: toStage ${flow.toStage} not found`);
+        const modelAny = model;
+        // Prüfe Stage-Referenzen in Flows (nur wenn Legacy properties vorhanden)
+        if (modelAny.stages && modelAny.flows) {
+            const stageIds = new Set(modelAny.stages.map((s) => s.id));
+            for (const flow of modelAny.flows) {
+                if (!stageIds.has(flow.fromStage)) {
+                    errors.push(`Flow ${flow.id}: fromStage ${flow.fromStage} not found`);
+                }
+                if (!stageIds.has(flow.toStage)) {
+                    errors.push(`Flow ${flow.id}: toStage ${flow.toStage} not found`);
+                }
             }
         }
-        // Prüfe Entry Stages in Processes
-        for (const process of model.processes) {
-            if (process.entryStage && !stageIds.has(process.entryStage)) {
-                errors.push(`Process ${process.id}: entryStage ${process.entryStage} not found`);
+        // Prüfe Entry Stages in Processes (nur wenn stages vorhanden)
+        if (modelAny.stages) {
+            const stageIds = new Set(modelAny.stages.map((s) => s.id));
+            for (const process of model.processes) {
+                if (process.entryStage && !stageIds.has(process.entryStage)) {
+                    errors.push(`Process ${process.id}: entryStage ${process.entryStage} not found`);
+                }
             }
         }
         // Prüfe Resource-Referenzen
         const resourceTypes = new Set(model.resources.map(r => r.type));
-        for (const stage of model.stages) {
-            for (const req of stage.requiredResources) {
-                if (req.resourceId) {
-                    const resourceExists = model.resources.some(r => r.id === req.resourceId);
-                    if (!resourceExists) {
-                        errors.push(`Stage ${stage.id}: required resource ${req.resourceId} not found`);
+        if (modelAny.stages) {
+            for (const stage of modelAny.stages) {
+                for (const req of stage.requiredResources) {
+                    if (req.resourceId) {
+                        const resourceExists = model.resources.some(r => r.id === req.resourceId);
+                        if (!resourceExists) {
+                            errors.push(`Stage ${stage.id}: required resource ${req.resourceId} not found`);
+                        }
                     }
                 }
             }
@@ -314,29 +350,40 @@ class JSONLoader {
      */
     modelToJSON(model, pretty = true) {
         // Entferne Runtime-Felder
+        const modelAny = model;
         const exportModel = {
-            id: model.id,
             name: model.name,
-            version: model.version,
             description: model.description,
             processes: model.processes,
-            stages: model.stages.map(s => ({
-                ...s,
-                processingEntities: undefined,
-                preemptedEntities: undefined,
-                blocked: undefined,
-                metrics: undefined
-            })),
-            flows: model.flows,
             resources: model.resources.map(r => ({
                 ...r,
                 available: undefined,
                 allocations: undefined,
                 metrics: undefined
             })),
-            preemptionHierarchy: model.preemptionHierarchy,
-            systemConstraints: model.systemConstraints
+            arrivals: model.arrivals,
+            simulation: model.simulation
         };
+        // Add optional/legacy properties if present
+        if (modelAny.id)
+            exportModel.id = modelAny.id;
+        if (modelAny.version)
+            exportModel.version = modelAny.version;
+        if (modelAny.preemptionHierarchy)
+            exportModel.preemptionHierarchy = modelAny.preemptionHierarchy;
+        if (modelAny.systemConstraints)
+            exportModel.systemConstraints = modelAny.systemConstraints;
+        if (modelAny.stages) {
+            exportModel.stages = modelAny.stages.map((s) => ({
+                ...s,
+                processingEntities: undefined,
+                preemptedEntities: undefined,
+                blocked: undefined,
+                metrics: undefined
+            }));
+        }
+        if (modelAny.flows)
+            exportModel.flows = modelAny.flows;
         return pretty
             ? JSON.stringify(exportModel, null, 2)
             : JSON.stringify(exportModel);

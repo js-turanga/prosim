@@ -8,7 +8,7 @@ export declare abstract class Queue implements IQueue {
     name: string;
     capacity: number;
     discipline: QueueDiscipline;
-    wipLimit?: number | undefined;
+    wipLimit?: number;
     entities: Entity[];
     isBeingReprioritized: boolean;
     lastReprioritizationTime?: number;
@@ -17,7 +17,7 @@ export declare abstract class Queue implements IQueue {
     private totalWaitTime;
     private totalLengthSamples;
     private lengthSum;
-    constructor(id: string, name: string, capacity: number, discipline: QueueDiscipline, wipLimit?: number | undefined);
+    constructor(id: string, name: string, capacity: number, discipline: QueueDiscipline, wipLimit?: number);
     /**
      * Fügt eine Entity zur Queue hinzu
      * @returns true wenn erfolgreich, false wenn Queue voll

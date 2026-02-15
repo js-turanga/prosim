@@ -6,17 +6,44 @@
  *
  * YAML ist menschenlesbar und gut für Konfiguration geeignet.
  */
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.YAMLLoader = void 0;
+const yaml = __importStar(require("js-yaml"));
 class YAMLLoader {
     /**
      * Lädt ein Model aus YAML-String
      */
     async loadFromString(yamlContent) {
-        // In echter Implementierung würde hier ein YAML-Parser verwendet werden
-        // z.B. js-yaml: import yaml from 'js-yaml';
-        // const data = yaml.load(yamlContent);
-        throw new Error('YAML parsing requires js-yaml library. Install with: npm install js-yaml');
+        try {
+            const data = yaml.load(yamlContent);
+            return this.parseYAMLToModel(data);
+        }
+        catch (error) {
+            throw new Error(`Failed to parse YAML: ${error}`);
+        }
     }
     /**
      * Lädt ein Model aus YAML-Datei
@@ -232,10 +259,33 @@ simulation:
      * Validiert YAML-Struktur
      */
     validateYAML(data) {
-        const required = ['id', 'name', 'processes', 'stages', 'flows', 'resources'];
-        for (const field of required) {
-            if (!data[field]) {
-                throw new Error(`Missing required field: ${field}`);
+        // Only name is required
+        if (!data.name) {
+            throw new Error('Missing required field: name');
+        }
+        // Validate array types if present (allow empty arrays)
+        if (data.processes !== undefined && !Array.isArray(data.processes)) {
+            throw new Error('processes must be an array');
+        }
+        if (data.stages !== undefined && !Array.isArray(data.stages)) {
+            throw new Error('stages must be an array');
+        }
+        if (data.flows !== undefined && !Array.isArray(data.flows)) {
+            throw new Error('flows must be an array');
+        }
+        if (data.resources !== undefined && !Array.isArray(data.resources)) {
+            throw new Error('resources must be an array');
+        }
+        // Validate simulation time values are positive
+        if (data.simulation) {
+            if (data.simulation.runDuration !== undefined && data.simulation.runDuration < 0) {
+                throw new Error('simulation.runDuration must be positive');
+            }
+            if (data.simulation.warmupPeriod !== undefined && data.simulation.warmupPeriod < 0) {
+                throw new Error('simulation.warmupPeriod must be positive');
+            }
+            if (data.simulation.replications !== undefined && data.simulation.replications < 1) {
+                throw new Error('simulation.replications must be at least 1');
             }
         }
         return true;
@@ -246,17 +296,32 @@ simulation:
     parseYAMLToModel(data) {
         this.validateYAML(data);
         const model = {
-            id: data.id,
             name: data.name,
-            version: data.version || '1.0.0',
             description: data.description || '',
-            processes: this.parseProcesses(data.processes),
-            stages: this.parseStages(data.stages),
-            flows: this.parseFlows(data.flows),
-            resources: this.parseResources(data.resources),
-            preemptionHierarchy: data.preemptionHierarchy,
-            systemConstraints: data.systemConstraints || []
+            processes: data.processes ? this.parseProcesses(data.processes) : [],
+            resources: data.resources ? this.parseResources(data.resources) : [],
+            arrivals: data.arrivals || [],
+            simulation: {
+                warmupPeriod: data.simulation?.warmupPeriod ?? 0,
+                runDuration: data.simulation?.runDuration ?? 3600,
+                replications: data.simulation?.replications ?? 1,
+                randomSeed: data.simulation?.randomSeed ?? data.simulation?.seed ?? 42
+            }
         };
+        // Set optional/legacy properties if present (using type assertion)
+        const modelAny = model;
+        if (data.id)
+            modelAny.id = data.id;
+        if (data.version)
+            modelAny.version = data.version;
+        if (data.stages)
+            modelAny.stages = this.parseStages(data.stages);
+        if (data.flows)
+            modelAny.flows = this.parseFlows(data.flows);
+        if (data.preemptionHierarchy)
+            modelAny.preemptionHierarchy = data.preemptionHierarchy;
+        if (data.systemConstraints)
+            modelAny.systemConstraints = data.systemConstraints || [];
         return model;
     }
     /**
@@ -266,6 +331,9 @@ simulation:
         return data.map(p => ({
             id: p.id,
             name: p.name,
+            type: p.type || 'default',
+            stages: p.stages || [],
+            flows: p.flows || [],
             entryStage: p.entryStage,
             arrivalConfig: p.arrivalConfig,
             entityType: p.entityType || 'Entity',

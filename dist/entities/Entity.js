@@ -152,9 +152,39 @@ class Entity {
     }
     /**
      * Berechnet Lead Time (Sekunden)
+     * Lead Time = Zeit von Ankunft bis Abschluss
+     *
+     * Für completed entities: Zeit bis letztes PROCESSING_COMPLETED
+     * Für in-progress entities: Zeit bis currentTime
+     *
+     * Eine Entity gilt als "completed" wenn:
+     * - Sie ein PROCESSING_COMPLETED Event hat UND
+     * - KEIN STAGE_ENTERED Event danach kommt
      */
     calculateLeadTime(currentTime) {
-        return currentTime - this.arrivalTime;
+        // Suche rückwärts nach dem LETZTEN PROCESSING_COMPLETED Event
+        let lastCompletedIndex = -1;
+        for (let i = this.history.length - 1; i >= 0; i--) {
+            const event = this.history[i];
+            if (event && event.eventType === entity_types_1.EntityEventType.PROCESSING_COMPLETED) {
+                lastCompletedIndex = i;
+                break;
+            }
+        }
+        // Kein PROCESSING_COMPLETED gefunden - Entity ist noch in Progress
+        if (lastCompletedIndex === -1) {
+            return currentTime - this.arrivalTime;
+        }
+        // Prüfe ob es ein STAGE_ENTERED nach dem PROCESSING_COMPLETED gibt
+        for (let i = lastCompletedIndex + 1; i < this.history.length; i++) {
+            const event = this.history[i];
+            if (event && event.eventType === entity_types_1.EntityEventType.STAGE_ENTERED) {
+                // Entity ging zu einer neuen Stage - noch nicht fertig
+                return currentTime - this.arrivalTime;
+            }
+        }
+        // Kein STAGE_ENTERED danach - Entity ist fertig
+        return this.history[lastCompletedIndex].timestamp - this.arrivalTime;
     }
     /**
      * Berechnet Cycle Time (ohne Wartezeit, nur Processing) (Sekunden)

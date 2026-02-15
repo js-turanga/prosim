@@ -8,36 +8,41 @@
 import { Stage } from './Stage';
 import {
   StageType,
+  QueueDiscipline,
   ProcessingEntity,
-  IntakeStageConfig
+  IntakeStageConfig,
+  CategorizationRule
 } from '../types/stage.types';
 import { Entity } from '../entities/Entity';
 import { EntityEventType } from '../types/entity.types';
 import { DistributionSampler } from '../distributions/DistributionSampler';
 
 export class IntakeStage extends Stage {
-  private triageRules: TriageRule[];
+  private triageRules: CategorizationRule[];
   
   constructor(
     config: IntakeStageConfig,
     private triageTimeDistribution?: DistributionSampler
   ) {
+    // Extract output queue - use single outputQueue if provided, otherwise create empty map
+    const outputQueue = config.outputQueue;
+    
     super(
       config.id,
       config.name,
       StageType.INTAKE,
       false, // isComposite
       [], // childStages
-      config.inputQueue,
-      config.outputQueue,
+      config.inputQueue as any,
+      outputQueue as any,
       config.requiredResources || [],
       config.capacity || Infinity, // Intake typischerweise unbegrenzt
-      config.queueDiscipline,
+      config.queueDiscipline || QueueDiscipline.FIFO, // Default FIFO
       [], // internalFlows
       config.interruptTriggers || [],
       config.reprioritizationTriggers || [],
       config.parentStage,
-      config.suspendedQueue,
+      config.suspendedQueue as any,
       undefined, // processingTime (wird durch triage ersetzt)
       undefined, // setupTime
       config.wipLimit,
@@ -50,7 +55,7 @@ export class IntakeStage extends Stage {
       config.description
     );
     
-    this.triageRules = config.triageRules || [];
+    this.triageRules = config.triageRules || config.categorizationRules || [];
   }
   
   canStartProcessing(): boolean {
@@ -143,7 +148,7 @@ export class IntakeStage extends Stage {
   private performTriage(entity: Entity, timestamp: number): void {
     // Durchlaufe Triage-Regeln
     for (const rule of this.triageRules) {
-      if (this.evaluateTriageCondition(rule.condition, entity)) {
+      if (rule.condition && this.evaluateTriageCondition(rule.condition, entity)) {
         // Regel matched - anwenden
         this.applyTriageRule(rule, entity, timestamp);
         
@@ -190,7 +195,7 @@ export class IntakeStage extends Stage {
   /**
    * Wendet Triage-Regel an
    */
-  private applyTriageRule(rule: TriageRule, entity: Entity, timestamp: number): void {
+  private applyTriageRule(rule: CategorizationRule, entity: Entity, timestamp: number): void {
     // Setze Klassifizierung
     if (rule.classification) {
       entity.setAttribute('classification', rule.classification);
@@ -234,7 +239,7 @@ export class IntakeStage extends Stage {
   /**
    * Fügt Triage-Regel hinzu
    */
-  addTriageRule(rule: TriageRule): void {
+  addTriageRule(rule: CategorizationRule): void {
     this.triageRules.push(rule);
   }
   

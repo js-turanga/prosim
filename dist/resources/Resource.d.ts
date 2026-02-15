@@ -12,9 +12,9 @@ export declare class Resource implements IResource {
     type: string;
     name: string;
     capacity: number;
-    skillSet?: string[] | undefined;
-    costPerTimeUnit?: number | undefined;
-    availability?: AvailabilitySchedule | undefined;
+    skillSet?: string[];
+    costPerTimeUnit?: number;
+    availability?: AvailabilitySchedule;
     available: number;
     allocations: ResourceAllocation[];
     metrics: ResourceMetrics;
@@ -22,7 +22,7 @@ export declare class Resource implements IResource {
     private totalIdleTime;
     private lastStateChangeTime;
     private wasAvailable;
-    constructor(id: string, type: string, name: string, capacity: number, skillSet?: string[] | undefined, costPerTimeUnit?: number | undefined, availability?: AvailabilitySchedule | undefined);
+    constructor(id: string, type: string, name: string, capacity: number, skillSet?: string[], costPerTimeUnit?: number, availability?: AvailabilitySchedule);
     /**
      * Prüft ob Ressource verfügbar ist
      */

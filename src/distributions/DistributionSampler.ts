@@ -33,7 +33,7 @@ export abstract class DistributionSampler {
   getStdDev(): number {
     return Math.sqrt(this.getVariance());
   }
-   
+  
   /**
    * Berechnet den Variationskoeffizienten
    * @returns CV = σ/μ

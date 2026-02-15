@@ -91,7 +91,7 @@ class AtomicStage extends Stage_1.Stage {
         if (allocatedResources.length > 0) {
             entity.addHistoryEvent({
                 timestamp,
-                eventType: entity_types_1.EntityEventType.RESOURCES_ALLOCATED,
+                eventType: entity_types_1.EntityEventType.RESOURCE_ALLOCATED,
                 stageId: this.id,
                 details: { resources: allocatedResources }
             });
@@ -145,7 +145,7 @@ class AtomicStage extends Stage_1.Stage {
         if (processingEntity.allocatedResourceIds.length > 0) {
             entity.addHistoryEvent({
                 timestamp,
-                eventType: entity_types_1.EntityEventType.RESOURCES_RELEASED,
+                eventType: entity_types_1.EntityEventType.RESOURCE_RELEASED,
                 stageId: this.id,
                 details: { resources: processingEntity.allocatedResourceIds }
             });
@@ -181,6 +181,7 @@ class AtomicStage extends Stage_1.Stage {
             elapsedTime,
             remainingTime: processingEntity.remainingTime,
             allocatedResources: processingEntity.allocatedResourceIds,
+            timestamp,
             preemptionTime: timestamp
         }, timestamp);
         // Metriken
@@ -214,8 +215,8 @@ class AtomicStage extends Stage_1.Stage {
             allocatedResourceIds: allocatedResources
         };
         this.processingEntities.push(processingEntity);
-        // Entity aktualisieren
-        entity.resume(timestamp);
+        // Entity aktualisieren (0 context switch time for resume from preemption)
+        entity.resume(timestamp, 0);
         // State-Change
         this.updateStateChange(timestamp);
         return processingEntity;

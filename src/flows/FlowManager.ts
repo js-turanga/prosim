@@ -9,7 +9,6 @@ import { Entity } from '../entities/Entity';
 import { Stage } from '../stages/Stage';
 
 export class FlowManager {
-
   private flows: Map<string, Flow> = new Map();
   private flowsBySource: Map<string, Flow[]> = new Map();
   
@@ -106,6 +105,7 @@ export class FlowManager {
     }
     
     // Einfache Vergleiche
+    // WICHTIG: Längere Operatoren (<=, >=, !=, ==) ZUERST damit sie vor < und > gematched werden
     const comparisonMatch = normalized.match(/(.+?)\s*(==|!=|<=|>=|<|>)\s*(.+)/);
     
     if (!comparisonMatch) {
@@ -118,7 +118,7 @@ export class FlowManager {
     // Werte extrahieren
     const leftValue = this.extractValue(leftSide!.trim(), entity);
     const rightValue = this.parseValue(rightSide!.trim());
-
+    
     // Vergleich durchführen
     return this.compare(leftValue, operator!, rightValue);
   }
@@ -154,8 +154,8 @@ export class FlowManager {
       return entity.type;
     }
     
-    console.warn(`Unknown path: ${path}`);
-    return undefined;
+    // Wenn nichts matched, throw error statt undefined
+    throw new Error(`Unknown path: ${path}`);
   }
   
   /**
@@ -187,7 +187,6 @@ export class FlowManager {
    * Vergleicht zwei Werte
    */
   private compare(left: any, operator: string, right: any): boolean {
-
     switch (operator) {
       case '==':
         return left == right;
@@ -227,28 +226,7 @@ export class FlowManager {
     
     return true;
   }
-
-  /**
-   * Validiert einen Flow aus Stages
-   */
-  validateFlowPath(stages: string[]): boolean {
-
-    // Transformiere Flow Maps dieser Klasse ins Format fromStage => ['toStage', 'toStage']
-    const flow: Map<string, string[]> = this.flowMap(this.flows);
-
-    // Iteriere über Parameter stages
-    for (let i = 0; i < stages.length-1 ; i++) {
-
-      let targets: string[] = flow.get(stages[i] || '') || [];
-
-      if (!targets.includes(stages[i+1] || '...')) {
-        return false;
-      }
-    }
-
-    return true;
-  }
-
+  
   /**
    * Findet Zyklen im Flow-Graph
    */
@@ -290,6 +268,36 @@ export class FlowManager {
   }
   
   /**
+   * Prüft ob Zyklen existieren (boolean)
+   */
+  detectCycles(): boolean {
+    return this.findCycles().length > 0;
+  }
+  
+  /**
+   * Validiert ob ein Flow-Pfad existiert
+   */
+  validateFlowPath(stagePath: string[]): boolean {
+    if (stagePath.length < 2) {
+      return false;
+    }
+    
+    for (let i = 0; i < stagePath.length - 1; i++) {
+      const fromStage = stagePath[i]!; // Non-null assertion - wir wissen index ist valide
+      const toStage = stagePath[i + 1]!; // Non-null assertion - wir wissen index ist valide
+      
+      const flows = this.flowsBySource.get(fromStage) || [];
+      const hasFlow = flows.some(f => f.toStage === toStage);
+      
+      if (!hasFlow) {
+        return false;
+      }
+    }
+    
+    return true;
+  }
+  
+  /**
    * Gibt alle Flows zurück
    */
   getAllFlows(): Flow[] {
@@ -326,12 +334,20 @@ export class FlowManager {
     const conditionalFlows = Array.from(this.flows.values()).filter(f => f.condition).length;
     const cycles = this.findCycles();
     
+    // Berechne unique stages (from + to)
+    const allStages = new Set<string>();
+    for (const flow of this.flows.values()) {
+      allStages.add(flow.fromStage);
+      allStages.add(flow.toStage);
+    }
+    
     return {
       totalFlows,
       conditionalFlows,
       unconditionalFlows: totalFlows - conditionalFlows,
       cycles: cycles.length,
-      stagesWithFlows: this.flowsBySource.size
+      stagesWithFlows: this.flowsBySource.size,
+      uniqueStages: allStages.size
     };
   }
   
@@ -342,25 +358,7 @@ export class FlowManager {
     this.flows.clear();
     this.flowsBySource.clear();
   }
-
-  /**
-   * Transformiert Flows
-   */
-  private flowMap(flows: Map<string, Flow>): Map<string, string[]> {
-
-    const transformedMap: Map<string, string[]> = new Map();
-
-    for (const value of flows.values()) {
-      const { fromStage, toStage } = value;
-      const existing = transformedMap.get(fromStage) ?? [];
-      existing.push(toStage);
-      transformedMap.set(fromStage, existing);
-    }
-
-    return transformedMap;
-  }
 }
-
 
 /**
  * Flow-Statistiken
@@ -371,4 +369,5 @@ export interface FlowStatistics {
   unconditionalFlows: number;
   cycles: number;
   stagesWithFlows: number;
+  uniqueStages: number;  // Total unique stages (from + to)
 }

@@ -76,15 +76,5 @@ export interface ReprioritizationStatistics {
     averagePriorityChange: number;
     lastReprioritizationTime: number;
 }
-/**
- * Priority Change Reason
- */
-export declare enum PriorityChangeReason {
-    INITIAL = "INITIAL",
-    REPRIORITIZATION = "REPRIORITIZATION",
-    PREEMPTION = "PREEMPTION",
-    MANUAL = "MANUAL",
-    TRIAGE = "TRIAGE",
-    SLA_ESCALATION = "SLA_ESCALATION"
-}
+export { PriorityChangeReason } from './entity.types';
 //# sourceMappingURL=reprioritization.types.d.ts.map

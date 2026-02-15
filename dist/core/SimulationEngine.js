@@ -120,7 +120,7 @@ class SimulationEngine {
                 break;
             // Advance clock
             this.clock.setTime(event.timestamp);
-            // Execute event
+            // Execute event (cast to SimulationEvent as we know it has the required properties)
             this.executeEvent(event);
             this.totalEventsProcessed++;
             // Progress logging (alle 5% oder 1000 Events)
@@ -371,12 +371,13 @@ class SimulationEngine {
             stageMetrics,
             queueMetrics,
             resourceMetrics,
+            entities: this.metricsCollector.getCompletedEntities(), // Required property
             completedEntities: this.metricsCollector.getCompletedEntities(),
-            samples: this.metricsCollector.getSamples(),
+            // samples: this.metricsCollector.getSamples(), // BasicMetricsSample[] - omitted, use separate metric
             simulationDuration: finalTime,
             warmupDuration: warmupEndTime,
             totalEvents: this.totalEventsProcessed,
-            seed: this.config.seed
+            seed: this.config.seed || this.config.randomSeed
         };
     }
     // Accessor Methods

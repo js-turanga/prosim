@@ -7,22 +7,37 @@
 
 import { Event } from './Event';
 
+// Generic event type that works with both Event class and plain objects
+export interface EventLike {
+  timestamp: number;
+  priority?: number;
+  type?: any;  // Event type (for SimulationEvent compatibility)
+  [key: string]: any;  // Allow additional properties
+}
+
 export class EventList {
-  private events: Event[] = [];
+  private events: EventLike[] = [];
   
   /**
    * Fügt ein Event zur Liste hinzu
    * Sortierung: Zeitstempel ASC, dann Priorität ASC
    */
-  insert(event: Event): void {
+  insert(event: EventLike): void {
     const index = this.findInsertIndex(event);
     this.events.splice(index, 0, event);
   }
   
   /**
+   * Alias für insert() (backwards compatibility)
+   */
+  add(event: EventLike): void {
+    this.insert(event);
+  }
+  
+  /**
    * Fügt mehrere Events hinzu
    */
-  insertMultiple(events: Event[]): void {
+  insertMultiple(events: EventLike[]): void {
     for (const event of events) {
       this.insert(event);
     }
@@ -31,14 +46,14 @@ export class EventList {
   /**
    * Entfernt und gibt das nächste Event zurück
    */
-  next(): Event | null {
+  next(): EventLike | null {
     return this.events.shift() || null;
   }
   
   /**
    * Gibt das nächste Event zurück ohne es zu entfernen
    */
-  peek(): Event | null {
+  peek(): EventLike | null {
     return this.events[0] || null;
   }
   
@@ -66,8 +81,8 @@ export class EventList {
   /**
    * Entfernt Events die eine Bedingung erfüllen
    */
-  removeWhere(predicate: (event: Event) => boolean): Event[] {
-    const removed: Event[] = [];
+  removeWhere(predicate: (event: EventLike) => boolean): EventLike[] {
+    const removed: EventLike[] = [];
     
     this.events = this.events.filter(event => {
       if (predicate(event)) {
@@ -83,7 +98,7 @@ export class EventList {
   /**
    * Findet die korrekte Einfügeposition (binäre Suche)
    */
-  private findInsertIndex(event: Event): number {
+  private findInsertIndex(event: EventLike): number {
     let left = 0;
     let right = this.events.length;
     
@@ -104,7 +119,7 @@ export class EventList {
   /**
    * Prüft ob event1 vor event2 eingefügt werden sollte
    */
-  private shouldInsertBefore(event1: Event, event2: Event): boolean {
+  private shouldInsertBefore(event1: EventLike, event2: EventLike): boolean {
     // Zeitstempel hat Vorrang
     if (event1.timestamp < event2.timestamp) {
       return true;
@@ -115,27 +130,29 @@ export class EventList {
     
     // Bei gleichem Zeitstempel: Priorität
     // Niedrigere Priorität = zuerst (0 vor 1)
-    return event1.priority < event2.priority;
+    const p1 = event1.priority ?? 0;
+    const p2 = event2.priority ?? 0;
+    return p1 < p2;
   }
   
   /**
    * Gibt alle Events zurück (Kopie)
    */
-  getAll(): Event[] {
+  getAll(): EventLike[] {
     return [...this.events];
   }
   
   /**
    * Findet Events die eine Bedingung erfüllen
    */
-  findWhere(predicate: (event: Event) => boolean): Event[] {
+  findWhere(predicate: (event: EventLike) => boolean): EventLike[] {
     return this.events.filter(predicate);
   }
   
   /**
    * Gibt die nächsten N Events zurück ohne sie zu entfernen
    */
-  peekNext(count: number): Event[] {
+  peekNext(count: number): EventLike[] {
     return this.events.slice(0, count);
   }
   

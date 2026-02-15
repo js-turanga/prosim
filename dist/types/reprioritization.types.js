@@ -33,16 +33,7 @@ var ReprioritizationTriggerType;
     ReprioritizationTriggerType["TIME_INTERVAL"] = "TIME_INTERVAL";
     ReprioritizationTriggerType["CUSTOM"] = "CUSTOM"; // Benutzerdefiniert
 })(ReprioritizationTriggerType || (exports.ReprioritizationTriggerType = ReprioritizationTriggerType = {}));
-/**
- * Priority Change Reason
- */
-var PriorityChangeReason;
-(function (PriorityChangeReason) {
-    PriorityChangeReason["INITIAL"] = "INITIAL";
-    PriorityChangeReason["REPRIORITIZATION"] = "REPRIORITIZATION";
-    PriorityChangeReason["PREEMPTION"] = "PREEMPTION";
-    PriorityChangeReason["MANUAL"] = "MANUAL";
-    PriorityChangeReason["TRIAGE"] = "TRIAGE";
-    PriorityChangeReason["SLA_ESCALATION"] = "SLA_ESCALATION";
-})(PriorityChangeReason || (exports.PriorityChangeReason = PriorityChangeReason = {}));
+// Re-export PriorityChangeReason from entity.types to avoid duplication
+var entity_types_1 = require("./entity.types");
+Object.defineProperty(exports, "PriorityChangeReason", { enumerable: true, get: function () { return entity_types_1.PriorityChangeReason; } });
 //# sourceMappingURL=reprioritization.types.js.map

@@ -17,7 +17,7 @@ export declare class ParallelReplicationManager {
     /**
      * Führt multiple Replikationen parallel aus
      */
-    runReplications(model: ProcessFlowModel, baseConfig: SimulationConfig, replications: number, options?: ReplicationOptions): Promise<ReplicationResults>;
+    runReplications(model: ProcessFlowModel, baseConfig: SimulationConfig, replications: number, options?: ReplicationOptions): Promise<MultiReplicationResults>;
     /**
      * Führt Replications mit Web Workers aus
      */
@@ -68,7 +68,7 @@ export interface ReplicationOptions {
 /**
  * Replication Results
  */
-export interface ReplicationResults {
+export interface MultiReplicationResults {
     replications: SimulationResults[];
     aggregated: AggregatedResults;
     varianceAnalysis: VarianceAnalysis;
@@ -108,7 +108,7 @@ export interface AggregatedMetric {
  * CRN Results
  */
 export interface CRNResults {
-    scenarios: ReplicationResults[];
+    scenarios: MultiReplicationResults[];
     comparisons: ScenarioComparison[];
 }
 /**

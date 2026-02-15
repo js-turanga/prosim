@@ -4,13 +4,13 @@
  * Sammelt und aggregiert Metriken während der Simulation.
  */
 
-import { SystemMetrics } from '../types/all-types';
+import { SystemMetrics, BasicMetricsSample } from '../types/all-types';
 import { Stage } from '../stages/Stage';
 import { ResourceManager } from '../resources/ResourceManager';
 import { Entity } from '../entities/Entity';
 
 export class MetricsCollector {
-  private samples: MetricsSample[] = [];
+  private samples: BasicMetricsSample[] = [];
   private entities: Entity[] = [];
   private startTime: number = 0;
   private endTime: number = 0;
@@ -30,7 +30,7 @@ export class MetricsCollector {
     stages: Map<string, Stage>,
     resourceManager: ResourceManager
   ): void {
-    const sample: MetricsSample = {
+    const sample: BasicMetricsSample = {
       timestamp,
       totalWIP: this.calculateTotalWIP(stages),
       stageUtilizations: this.collectStageUtilizations(stages),
@@ -92,6 +92,34 @@ export class MetricsCollector {
   }
   
   /**
+   * Berechnet System-Auslastung
+   * Verwendet Resource-Auslastung wenn vorhanden, sonst Stage-Auslastung
+   */
+  private calculateSystemUtilization(
+    stages: Map<string, Stage>,
+    resourceManager: ResourceManager
+  ): number {
+    const resourceUtilization = resourceManager.getOverallUtilization();
+    
+    // Wenn Resources existieren, verwende deren Auslastung
+    if (resourceUtilization > 0) {
+      return resourceUtilization;
+    }
+    
+    // Sonst: Durchschnittliche Stage-Auslastung
+    if (stages.size === 0) {
+      return 0;
+    }
+    
+    let totalUtilization = 0;
+    for (const stage of stages.values()) {
+      totalUtilization += stage.metrics.utilization;
+    }
+    
+    return totalUtilization / stages.size;
+  }
+  
+  /**
    * Sammelt Stage-Auslastungen
    */
   private collectStageUtilizations(stages: Map<string, Stage>): Map<string, number> {
@@ -145,9 +173,10 @@ export class MetricsCollector {
       ? (totalEntitiesCompleted / simulationDuration) * 3600000 // Entities/Stunde
       : 0;
     
-    // Lead Time & Cycle Time
+    // Lead Time & Cycle Time & Wait Time
     let totalLeadTime = 0;
     let totalCycleTime = 0;
+    let totalWaitTime = 0;
     
     for (const entity of this.entities) {
       const stats = entity.getStatistics(simulationDuration);
@@ -155,6 +184,8 @@ export class MetricsCollector {
       totalLeadTime += stats.totalTime;
       // Cycle Time = Processing time + Transport time
       totalCycleTime += stats.processingTime + stats.transportTime;
+      // Wait Time = Time in queues
+      totalWaitTime += stats.waitTime;
     }
     
     const averageLeadTime = totalEntitiesCompleted > 0
@@ -163,6 +194,10 @@ export class MetricsCollector {
     
     const averageCycleTime = totalEntitiesCompleted > 0
       ? totalCycleTime / totalEntitiesCompleted
+      : 0;
+    
+    const averageWaitTime = totalEntitiesCompleted > 0
+      ? totalWaitTime / totalEntitiesCompleted
       : 0;
     
     // WIP (Time-Weighted Average)
@@ -236,32 +271,57 @@ export class MetricsCollector {
       ? totalContextSwitchTime / totalInterrupts
       : 0;
     
-    return {
+    const metrics: SystemMetrics = {
+      // Throughput
       throughput,
+      totalEntitiesCompleted,
+      
+      // Time Metrics
       averageLeadTime,
       averageCycleTime,
+      averageWaitTime,
+      
+      // WIP
       totalWIP,
+      averageWIP: totalWIP, // Same as totalWIP (time-weighted average)
+      maxWIP: this.samples.length > 0 ? Math.max(...this.samples.map(s => s.totalWIP)) : 0,
+      
+      // Utilization
+      systemUtilization: this.calculateSystemUtilization(stages, resourceManager),
       resourceUtilization,
       constraintUtilization,
+      
+      // Cost
       totalCost,
+      
+      // Reprioritization
       totalReprioritizations,
       totalReprioritizationTime,
       reprioritizationOverhead,
       reprioritizationCost: 0, // TODO: Implementieren
+      
+      // Preemption/Interrupts
       totalInterrupts,
       totalContextSwitches,
       totalContextSwitchTime,
       contextSwitchOverhead,
       averageInterruptsPerEntity,
       preemptionRate,
-      resumptionDelayAverage
+      resumptionDelayAverage,
+      averageResumptionDelay: resumptionDelayAverage,
+      
+      // Duration
+      simulationDuration,
+      warmupDuration: 0 // TODO: Pass warmup duration from caller
     };
+    
+    return metrics;
   }
   
   /**
    * Gibt alle Samples zurück
    */
-  getSamples(): MetricsSample[] {
+  getSamples(): BasicMetricsSample[] {
     return this.samples;
   }
   

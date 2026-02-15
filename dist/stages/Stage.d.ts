@@ -26,18 +26,18 @@ export declare abstract class Stage implements IStage {
     internalFlows: Flow[];
     interruptTriggers: InterruptTrigger[];
     reprioritizationTriggers: ReprioritizationTrigger[];
-    parentStage?: string | undefined;
-    suspendedQueue?: Queue | undefined;
-    processingTime?: TimeDistribution | undefined;
-    setupTime?: TimeDistribution | undefined;
-    wipLimit?: number | undefined;
-    batchSize?: number | undefined;
-    failureRate?: number | undefined;
-    reworkProbability?: number | undefined;
-    valueAdded?: boolean | undefined;
-    preemptionPolicy?: PreemptionPolicy | undefined;
-    reprioritizationPolicy?: ReprioritizationPolicy | undefined;
-    description?: string | undefined;
+    parentStage?: string;
+    suspendedQueue?: Queue;
+    processingTime?: TimeDistribution;
+    setupTime?: TimeDistribution;
+    wipLimit?: number;
+    batchSize?: number;
+    failureRate?: number;
+    reworkProbability?: number;
+    valueAdded?: boolean;
+    preemptionPolicy?: PreemptionPolicy;
+    reprioritizationPolicy?: ReprioritizationPolicy;
+    description?: string;
     processingEntities: ProcessingEntity[];
     preemptedEntities: ProcessingEntity[];
     blocked: boolean;
@@ -46,7 +46,7 @@ export declare abstract class Stage implements IStage {
     private totalQueueTime;
     private busyTime;
     private lastStateChangeTime;
-    constructor(id: string, name: string, type: StageType, isComposite: boolean, childStages: string[], inputQueue: Queue, outputQueue: Queue, requiredResources: ResourceRequirement[], capacity: number, queueDiscipline: QueueDiscipline, internalFlows: Flow[], interruptTriggers: InterruptTrigger[], reprioritizationTriggers: ReprioritizationTrigger[], parentStage?: string | undefined, suspendedQueue?: Queue | undefined, processingTime?: TimeDistribution | undefined, setupTime?: TimeDistribution | undefined, wipLimit?: number | undefined, batchSize?: number | undefined, failureRate?: number | undefined, reworkProbability?: number | undefined, valueAdded?: boolean | undefined, preemptionPolicy?: PreemptionPolicy | undefined, reprioritizationPolicy?: ReprioritizationPolicy | undefined, description?: string | undefined);
+    constructor(id: string, name: string, type: StageType, isComposite: boolean, childStages: string[], inputQueue: Queue, outputQueue: Queue, requiredResources: ResourceRequirement[], capacity: number, queueDiscipline: QueueDiscipline, internalFlows: Flow[], interruptTriggers: InterruptTrigger[], reprioritizationTriggers: ReprioritizationTrigger[], parentStage?: string, suspendedQueue?: Queue, processingTime?: TimeDistribution, setupTime?: TimeDistribution, wipLimit?: number, batchSize?: number, failureRate?: number, reworkProbability?: number, valueAdded?: boolean, preemptionPolicy?: PreemptionPolicy, reprioritizationPolicy?: ReprioritizationPolicy, description?: string);
     /**
      * Prüft ob Stage bereit ist eine Entity zu verarbeiten
      */
@@ -93,6 +93,8 @@ export declare abstract class Stage implements IStage {
     protected updateStateChange(timestamp: number): void;
     /**
      * Berechnet Auslastung
+     * Utilization = busyTime / totalElapsedTime
+     * Assumes simulation starts at t=0
      */
     calculateUtilization(currentTime: number): number;
     /**

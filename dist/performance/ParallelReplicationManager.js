@@ -17,7 +17,8 @@ class ParallelReplicationManager {
     useWorkers;
     constructor(config = {}) {
         this.maxWorkers = config.maxWorkers || this.getOptimalWorkerCount();
-        this.useWorkers = config.useWorkers !== false && typeof Worker !== 'undefined';
+        // Check for Worker in globalThis (works in both Node and Browser)
+        this.useWorkers = config.useWorkers !== false && typeof globalThis.Worker !== 'undefined';
     }
     /**
      * Führt multiple Replikationen parallel aus
@@ -84,23 +85,32 @@ class ParallelReplicationManager {
      * Führt eine einzelne Replikation aus
      */
     async runSingleReplication(model, config, replicationNumber, options) {
-        console.log(`Starting replication ${replicationNumber} with seed ${config.seed}...`);
+        const seed = config.seed || config.randomSeed || 42;
+        console.log(`Starting replication ${replicationNumber} with seed ${seed}...`);
         // In echter Implementation würde hier die Simulation ausgeführt
         // Für jetzt: Simuliere Delay
         await new Promise(resolve => setTimeout(resolve, 100));
         // Mock Result (würde durch echte Simulation ersetzt)
         const mockResult = {
             systemMetrics: {
+                // Required properties
                 throughput: 10 + Math.random() * 2,
+                totalEntitiesCompleted: Math.floor(50 + Math.random() * 20),
                 averageLeadTime: 300 + Math.random() * 60,
                 averageCycleTime: 250 + Math.random() * 50,
+                averageWaitTime: 50 + Math.random() * 20,
                 totalWIP: 15 + Math.random() * 5,
+                averageWIP: 15 + Math.random() * 5,
+                maxWIP: Math.floor(20 + Math.random() * 10),
+                systemUtilization: 0.85 + Math.random() * 0.1,
+                simulationDuration: config.runDuration,
+                // Optional properties
                 constraintUtilization: 0.85 + Math.random() * 0.1,
-                resourceUtilization: 0.8 + Math.random() * 0.1,
+                resourceUtilization: new Map(),
                 totalCost: 1000 + Math.random() * 200,
                 totalInterrupts: Math.floor(Math.random() * 10),
                 totalReprioritizations: Math.floor(Math.random() * 20),
-                contextSwitchTime: Math.random() * 30,
+                totalContextSwitchTime: Math.random() * 30,
                 contextSwitchOverhead: Math.random() * 0.05,
                 reprioritizationOverhead: Math.random() * 0.03,
                 preemptionRate: Math.random() * 0.1,
@@ -109,12 +119,13 @@ class ParallelReplicationManager {
             stageMetrics: new Map(),
             queueMetrics: new Map(),
             resourceMetrics: new Map(),
+            entities: [], // Required property
             completedEntities: [],
             samples: [],
             simulationDuration: config.runDuration,
             warmupDuration: config.warmupPeriod || 0,
             totalEvents: 1000 + Math.floor(Math.random() * 500),
-            seed: config.seed
+            seed
         };
         console.log(`Completed replication ${replicationNumber}`);
         return mockResult;
@@ -195,9 +206,9 @@ class ParallelReplicationManager {
      * Bestimmt optimale Anzahl Workers
      */
     getOptimalWorkerCount() {
-        if (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) {
+        if (typeof globalThis.navigator !== 'undefined' && globalThis.navigator.hardwareConcurrency) {
             // Verwende 75% der verfügbaren Cores
-            return Math.max(1, Math.floor(navigator.hardwareConcurrency * 0.75));
+            return Math.max(1, Math.floor(globalThis.navigator.hardwareConcurrency * 0.75));
         }
         // Fallback
         return 4;

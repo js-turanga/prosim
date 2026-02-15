@@ -14,10 +14,13 @@ class IntakeStage extends Stage_1.Stage {
     triageTimeDistribution;
     triageRules;
     constructor(config, triageTimeDistribution) {
+        // Extract output queue - use single outputQueue if provided, otherwise create empty map
+        const outputQueue = config.outputQueue;
         super(config.id, config.name, stage_types_1.StageType.INTAKE, false, // isComposite
         [], // childStages
-        config.inputQueue, config.outputQueue, config.requiredResources || [], config.capacity || Infinity, // Intake typischerweise unbegrenzt
-        config.queueDiscipline, [], // internalFlows
+        config.inputQueue, outputQueue, config.requiredResources || [], config.capacity || Infinity, // Intake typischerweise unbegrenzt
+        config.queueDiscipline || stage_types_1.QueueDiscipline.FIFO, // Default FIFO
+        [], // internalFlows
         config.interruptTriggers || [], config.reprioritizationTriggers || [], config.parentStage, config.suspendedQueue, undefined, // processingTime (wird durch triage ersetzt)
         undefined, // setupTime
         config.wipLimit, config.batchSize, undefined, // failureRate
@@ -25,7 +28,7 @@ class IntakeStage extends Stage_1.Stage {
         false, // valueAdded (Triage ist meist non-value-added)
         config.preemptionPolicy, config.reprioritizationPolicy, config.description);
         this.triageTimeDistribution = triageTimeDistribution;
-        this.triageRules = config.triageRules || [];
+        this.triageRules = config.triageRules || config.categorizationRules || [];
     }
     canStartProcessing() {
         // Intake kann immer starten (solange nicht an Kapazität)
@@ -101,7 +104,7 @@ class IntakeStage extends Stage_1.Stage {
     performTriage(entity, timestamp) {
         // Durchlaufe Triage-Regeln
         for (const rule of this.triageRules) {
-            if (this.evaluateTriageCondition(rule.condition, entity)) {
+            if (rule.condition && this.evaluateTriageCondition(rule.condition, entity)) {
                 // Regel matched - anwenden
                 this.applyTriageRule(rule, entity, timestamp);
                 // Wenn exclusive, weitere Regeln überspringen
