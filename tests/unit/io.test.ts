@@ -39,7 +39,7 @@ describe('IO System', () => {
     it('should parse model from JSON', () => {
       const json = {
         name: 'Test Model',
-        processes: [],
+        processes: [] as any[],
         stages: [
           {
             id: 's1',
@@ -47,11 +47,11 @@ describe('IO System', () => {
             type: 'ATOMIC',
             capacity: 2,
             processingTime: 60,  // SEKUNDEN!
-            requiredResources: []
+            requiredResources: [] as any[]
           }
         ],
-        flows: [],
-        resources: [],
+        flows: [] as any[],
+        resources: [] as any[],
         simulation: {
           runDuration: TimeUtils.hoursToSeconds(8),  // 8 Stunden
           warmupPeriod: TimeUtils.hoursToSeconds(1),   // 1 Stunde
@@ -267,7 +267,7 @@ simulation:
         stageMetrics: new Map(),
         queueMetrics: new Map(),
         resourceMetrics: new Map(),
-        entities: []
+        entities: [] as any[]
       };
       
       // Test CSV export
@@ -289,7 +289,7 @@ simulation:
         stageMetrics: new Map(),
         queueMetrics: new Map(),
         resourceMetrics: new Map(),
-        entities: []
+        entities: [] as any[]
       };
       
       const json = exporter.toJSON(results as any);
@@ -348,7 +348,7 @@ simulation:
         stageMetrics: new Map(),
         queueMetrics: new Map(),
         resourceMetrics: new Map(),
-        entities: [],
+        entities: [] as any[],
         simulationDuration: 28800  // 8 hours
       };
       
@@ -372,7 +372,7 @@ simulation:
         stageMetrics: new Map(),
         queueMetrics: new Map(),
         resourceMetrics: new Map(),
-        entities: []
+        entities: [] as any[]
       };
       
       const exporter = new ResultsExporter();
@@ -437,7 +437,7 @@ simulation:
         stageMetrics: new Map(),
         queueMetrics: new Map(),
         resourceMetrics: new Map(),
-        entities: [],
+        entities: [] as any[],
         simulation: {
           runDuration: TimeUtils.hoursToSeconds(8),
           warmupPeriod: TimeUtils.hoursToSeconds(1),

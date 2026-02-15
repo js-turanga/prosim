@@ -1,12 +1,38 @@
 {
   "name": "process-flow-sim",
   "version": "1.0.0",
-  "description": "Event simulation framework for business processes, production workflows, and service systems",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "description": "Scientific discrete event simulation framework for business processes, production workflows, and service systems - TypeScript Source Library",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./analytics": "./src/analytics/index.ts",
+    "./core": "./src/core/index.ts",
+    "./distributions": "./src/distributions/index.ts",
+    "./entities": "./src/entities/index.ts",
+    "./flows": "./src/flows/index.ts",
+    "./io": "./src/io/index.ts",
+    "./metrics": "./src/metrics/index.ts",
+    "./performance": "./src/performance/index.ts",
+    "./preemption": "./src/preemption/index.ts",
+    "./queues": "./src/queues/index.ts",
+    "./reprioritization": "./src/reprioritization/index.ts",
+    "./resources": "./src/resources/index.ts",
+    "./stages": "./src/stages/index.ts",
+    "./streaming": "./src/streaming/index.ts",
+    "./toc": "./src/toc/index.ts",
+    "./types": "./src/types/index.ts",
+    "./utils": "./src/utils/index.ts",
+    "./validation": "./src/validation/index.ts"
+  },
+  "files": [
+    "src/**/*.ts",
+    "README.md",
+    "LICENSE",
+    "tsconfig.json"
+  ],
   "scripts": {
-    "build": "tsc",
-    "build:watch": "tsc --watch",
+    "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:unit": "jest --testPathPattern=tests/unit",
     "test:integration": "jest --testPathPattern=tests/integration",
@@ -18,38 +44,33 @@
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\"",
     "docs": "typedoc --out docs/api src/index.ts",
-    "clean": "rm -rf dist coverage docs/api",
-    "prepublishOnly": "npm run clean && npm run build && npm test"
+    "build": "tsc",
+    "example:product-team": "ts-node examples/01-product-team-simulation.ts",
+    "example:kanban": "ts-node examples/02-kanban-board-simulation.ts",
+    "example:treuhand": "ts-node examples/03-treuhand-simulation.ts",
+    "example:e2e": "ts-node examples/end-to-end-examples.ts",
+    "example:frontend": "ts-node examples/frontend-integration-examples.ts"
   },
   "keywords": [
     "simulation",
     "discrete-event-simulation",
-    "des",
-    "queueing-theory",
     "process-flow",
-    "kanban",
-    "theory-of-constraints",
-    "toc",
-    "workflow",
     "business-process",
-    "manufacturing",
-    "healthcare",
-    "service-desk",
-    "wip-limits",
-    "resource-management"
+    "workflow",
+    "queueing-theory",
+    "operations-research",
+    "production-planning",
+    "service-systems",
+    "typescript"
   ],
-  "author": "Process Flow Library Contributors",
+  "author": "js-turanga <js.turanga@gmail.com>",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-org/process-flow-sim.git"
+    "url": "https://github.com/js-turanga/prosim.git"
   },
-  "bugs": {
-    "url": "https://github.com/your-org/process-flow-sim/issues"
-  },
-  "homepage": "https://github.com/your-org/process-flow-sim#readme",
-  "engines": {
-    "node": ">=18.0.0"
+  "dependencies": {
+    "js-yaml": "^4.1.0"
   },
   "devDependencies": {
     "@types/jest": "^29.5.11",
@@ -61,16 +82,16 @@
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-prettier": "^5.1.2",
     "jest": "^29.7.0",
-    "js-yaml": "^4.1.1",
     "prettier": "^3.1.1",
     "ts-jest": "^29.1.1",
     "ts-node": "^10.9.2",
     "typedoc": "^0.25.6",
     "typescript": "^5.3.3"
   },
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ]
+  "peerDependencies": {
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
 }
